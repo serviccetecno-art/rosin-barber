@@ -134,7 +134,6 @@
                 <p class="text-xs text-zinc-400">Acesso restrito • Informe seu usuário e senha</p>
             </div>
 
-            <!-- Erro de Login -->
             <div id="login-error-box" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-300 text-xs text-center font-medium"></div>
 
             <form id="form-login" class="space-y-4">
@@ -235,7 +234,7 @@
         <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
 
             <!-- ================================================================= -->
-            <!-- ABA 1: AGENDA RÁPIDA (SEM CADASTRO OBRIGATÓRIO)                    -->
+            <!-- ABA 1: AGENDA RÁPIDA (SEM CADASTRO OBRIGATÓRIO + PLANO MENSAL)     -->
             <!-- ================================================================= -->
             <section id="view-agenda" class="fade-in space-y-5">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -249,7 +248,7 @@
                                 </div>
                                 <div>
                                     <h2 id="booking-form-title" class="text-base font-bold text-white">Reservar Horário</h2>
-                                    <p class="text-xs text-zinc-400">Rápido • Sem cadastro de cliente</p>
+                                    <p class="text-xs text-zinc-400">Rápido • Sem cadastro obrigatório</p>
                                 </div>
                             </div>
                             <button type="button" id="btn-cancel-edit" onclick="resetBookingForm()" class="hidden text-xs font-semibold text-rose-400 hover:underline">
@@ -260,12 +259,13 @@
                         <form id="form-booking" class="space-y-3.5">
                             <input type="hidden" id="book-edit-id" value="">
 
-                            <!-- Nome do Cliente -->
+                            <!-- Nome do Cliente com Autocomplete dos Planos Ativos -->
                             <div>
                                 <label class="block text-xs font-medium text-zinc-300 mb-1">Nome do Cliente <span class="text-zinc-500">(opcional)</span></label>
                                 <div class="relative">
                                     <i data-lucide="user" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                                    <input type="text" id="book-client" placeholder="Opcional • Ex: João ou deixe em branco" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500 transition-colors">
+                                    <input type="text" id="book-client" list="datalist-plan-clients" oninput="evaluateMonthlyPlanRule()" placeholder="Opcional • Ex: João ou deixe em branco" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500 transition-colors">
+                                    <datalist id="datalist-plan-clients"></datalist>
                                 </div>
                             </div>
 
@@ -274,7 +274,6 @@
                                 <div class="col-span-8">
                                     <label class="block text-xs font-medium text-zinc-300 mb-1">Serviço *</label>
                                     <select id="book-service" onchange="onBookingServiceChange()" required class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-bronze-500 transition-colors">
-                                        <!-- Preenchido via JS -->
                                     </select>
                                 </div>
                                 <div class="col-span-4">
@@ -300,7 +299,6 @@
                                 <div>
                                     <label class="block text-xs font-medium text-zinc-300 mb-1">Barbeiro</label>
                                     <select id="book-barber" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-bronze-500 transition-colors">
-                                        <!-- Preenchido via JS -->
                                     </select>
                                 </div>
                                 <div>
@@ -309,8 +307,8 @@
                                 </div>
                             </div>
 
-                            <!-- Regra de Plano Mensal -->
-                            <div class="pt-1">
+                            <!-- Regra Inteligente de Plano Mensal com Controle de Sessões -->
+                            <div class="pt-1 space-y-2">
                                 <label class="flex items-center gap-2.5 p-3 rounded-xl bg-obsidian-950 border border-obsidian-800 cursor-pointer hover:border-bronze-500/40 transition-colors">
                                     <input type="checkbox" id="book-is-plan" onchange="evaluateMonthlyPlanRule()" class="w-4 h-4 rounded accent-bronze-500 cursor-pointer">
                                     <div class="flex-1">
@@ -319,7 +317,11 @@
                                     </div>
                                 </label>
 
-                                <div id="plan-weekend-alert" class="hidden mt-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-300 text-xs flex items-start gap-2.5">
+                                <!-- Status de Créditos do Plano (Seg a Qui) -->
+                                <div id="plan-credits-status-box" class="hidden p-3 rounded-xl border text-xs space-y-1.5"></div>
+
+                                <!-- Alerta Sexta ou Sábado -->
+                                <div id="plan-weekend-alert" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-300 text-xs flex items-start gap-2.5">
                                     <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
                                     <div>
                                         <strong class="block text-amber-200">Atenção: Planos mensais são válidos apenas de Segunda a Quinta.</strong>
@@ -445,7 +447,7 @@
                     </button>
                 </div>
 
-                <!-- Filtros de Período e Relatórios (Extrato, Clientes em Aberto, Contas a Pagar) -->
+                <!-- Filtros de Período e Relatórios -->
                 <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
                         <button onclick="setCaixaPeriod('today')" data-cperiod="today" class="cperiod-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-bronze-500 text-obsidian-950 transition-colors shrink-0">Hoje</button>
@@ -458,6 +460,10 @@
                         <button onclick="setCaixaType('all')" data-ctype="all" class="ctype-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-obsidian-800 text-white border border-bronze-500/40 transition-colors">Extrato Caixa</button>
                         <button onclick="setCaixaType('entrada')" data-ctype="entrada" class="ctype-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-obsidian-950 text-emerald-400 border border-obsidian-800 transition-colors">Entradas</button>
                         <button onclick="setCaixaType('saida')" data-ctype="saida" class="ctype-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-obsidian-950 text-rose-400 border border-obsidian-800 transition-colors">Saídas</button>
+                        <button onclick="setCaixaType('planos_ativos')" data-ctype="planos_ativos" class="ctype-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-950 text-sky-400 border border-sky-500/30 transition-colors flex items-center gap-1.5">
+                            <span>Planos Mensais</span>
+                            <span id="badge-planos-ativos" class="px-1.5 py-0.2 rounded-full bg-sky-500/20 text-sky-300 text-[10px]">0</span>
+                        </button>
                         <button onclick="setCaixaType('clientes_aberto')" data-ctype="clientes_aberto" class="ctype-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-950 text-amber-400 border border-amber-500/30 transition-colors flex items-center gap-1.5">
                             <span>Clientes em Aberto</span>
                             <span id="badge-clientes-aberto" class="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300 text-[10px]">0</span>
@@ -469,19 +475,19 @@
                     </div>
                 </div>
 
-                <!-- Banner de Resumo dos Relatórios (Aberto / A Pagar) -->
+                <!-- Banner de Resumo dos Relatórios -->
                 <div id="caixa-report-banner" class="hidden bg-obsidian-900 border border-obsidian-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <h3 id="report-banner-title" class="text-sm font-bold text-white">Relatório</h3>
-                        <p id="report-banner-sub" class="text-xs text-zinc-400">Listagem de pendências financeiras</p>
+                        <p id="report-banner-sub" class="text-xs text-zinc-400">Listagem</p>
                     </div>
                     <div class="text-left sm:text-right">
-                        <span class="text-[11px] uppercase tracking-wider text-zinc-400 block">Total Pendente</span>
+                        <span id="report-banner-right-label" class="text-[11px] uppercase tracking-wider text-zinc-400 block">Total</span>
                         <strong id="report-banner-total" class="text-lg font-extrabold text-amber-400">R$ 0,00</strong>
                     </div>
                 </div>
 
-                <!-- Lista de Movimentações / Pendências -->
+                <!-- Lista de Movimentações / Pendências / Planos -->
                 <div id="caixa-list" class="space-y-2.5"></div>
             </section>
 
@@ -572,9 +578,7 @@
             <section id="view-config" class="hidden fade-in space-y-5">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-                    <!-- Coluna Esquerda: Conta Logada, Conexão e Backup -->
                     <div class="lg:col-span-6 space-y-5">
-                        
                         <!-- Card Sessão / Alterar Usuário e Senha -->
                         <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-5 space-y-4">
                             <div class="flex items-center justify-between gap-3">
@@ -593,7 +597,6 @@
                                 </button>
                             </div>
 
-                            <!-- Formulário para Alterar Usuário e/ou Senha -->
                             <form id="form-update-credentials" class="pt-3 border-t border-obsidian-800 space-y-3">
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-bronze-400 flex items-center gap-1.5">
                                     <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
@@ -684,11 +687,6 @@
                             </button>
                         </div>
 
-                        <div class="p-3 rounded-xl bg-obsidian-950 border border-bronze-500/25 text-xs text-zinc-300 space-y-1">
-                            <strong class="text-bronze-400 block">Como criar um Usuário e Senha no Supabase:</strong>
-                            <span>Vá em <strong>Authentication → Users → Add user → Create new user</strong> e preencha o e-mail no formato <code class="text-emerald-400">usuario@rosinbarber.local</code> (ex: <code class="text-emerald-400">rosin@rosinbarber.local</code>) com a senha desejada e marque <strong>Auto Confirm User</strong>. Na tela do sistema, basta digitar <code class="text-white">rosin</code> e a senha!</span>
-                        </div>
-
                         <textarea id="supabase-sql-code" readonly rows="18" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl p-3.5 font-mono text-[11px] leading-relaxed text-emerald-300 focus:outline-none select-all">-- Remove políticas públicas antigas e exige usuário autenticado
 drop policy if exists "acesso_publico_servicos" on rosin_servicos;
 drop policy if exists "acesso_publico_barbeiros" on rosin_barbeiros;
@@ -731,7 +729,7 @@ notify pgrst, 'reload schema';</textarea>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 1: CONCLUIR ATENDIMENTO E LANÇAR NO CAIXA (MULTI + PARCIAL)     -->
+    <!-- MODAL 1: CONCLUIR ATENDIMENTO E LANÇAR NO CAIXA (DATA + HORA)         -->
     <!-- ===================================================================== -->
     <div id="modal-complete" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
         <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl max-w-md w-full p-5 shadow-2xl fade-in my-auto">
@@ -750,7 +748,7 @@ notify pgrst, 'reload schema';</textarea>
                 </button>
             </div>
 
-            <div class="bg-obsidian-950 border border-obsidian-800 rounded-xl p-3.5 mb-4 space-y-1 text-xs">
+            <div class="bg-obsidian-950 border border-obsidian-800 rounded-xl p-3.5 mb-3.5 space-y-1 text-xs">
                 <div class="flex justify-between">
                     <span class="text-zinc-400">Cliente:</span>
                     <span id="comp-client" class="text-white font-bold">---</span>
@@ -759,14 +757,28 @@ notify pgrst, 'reload schema';</textarea>
                     <span class="text-zinc-400">Serviço:</span>
                     <span id="comp-service" class="text-bronze-400 font-semibold">---</span>
                 </div>
+                <div id="comp-plan-info-row" class="hidden pt-1 border-t border-obsidian-800 flex justify-between text-sky-300">
+                    <span>Uso do Plano Mensal:</span>
+                    <strong id="comp-plan-info-text">---</strong>
+                </div>
             </div>
 
             <form id="form-complete" class="space-y-3.5">
                 <input type="hidden" id="comp-id">
 
-                <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1">Valor Total do Serviço (R$)</label>
-                    <input type="number" id="comp-price" step="0.01" min="0" required oninput="updateCompleteSplitSummary()" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-4 py-2.5 text-base font-bold text-white focus:outline-none focus:border-emerald-500">
+                <div class="grid grid-cols-12 gap-2.5">
+                    <div class="col-span-5">
+                        <label class="block text-xs font-medium text-zinc-300 mb-1">Valor Total (R$)</label>
+                        <input type="number" id="comp-price" step="0.01" min="0" required oninput="updateCompleteSplitSummary()" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="col-span-4">
+                        <label class="block text-xs font-medium text-zinc-300 mb-1">Data Pgto *</label>
+                        <input type="date" id="comp-pay-date" required class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="col-span-3">
+                        <label class="block text-xs font-medium text-zinc-300 mb-1">Hora Pgto *</label>
+                        <input type="time" id="comp-pay-time" required class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                    </div>
                 </div>
 
                 <!-- Lista Dinâmica de Condições de Pagamento -->
@@ -808,14 +820,14 @@ notify pgrst, 'reload schema';</textarea>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 2: NOVA ENTRADA / SAÍDA / PAGAMENTO FORNECEDOR (MULTI/PARCIAL)  -->
+    <!-- MODAL 2: NOVA ENTRADA / SAÍDA / PLANO MENSAL (DATA + HORA + CRÉDITOS) -->
     <!-- ===================================================================== -->
     <div id="modal-transaction" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
         <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl max-w-md w-full p-5 shadow-2xl fade-in my-auto">
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h3 id="tx-modal-title" class="text-base font-bold text-white">Novo Lançamento</h3>
-                    <p class="text-[11px] text-zinc-400">Suporta múltiplas formas e pagamento parcial / a pagar</p>
+                    <p class="text-[11px] text-zinc-400">Registra data, horário e condições de pagamento</p>
                 </div>
                 <button onclick="closeTransactionModal()" class="text-zinc-400 hover:text-white p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -829,11 +841,25 @@ notify pgrst, 'reload schema';</textarea>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                         <label id="tx-entity-label" class="block text-xs font-medium text-zinc-300 mb-1">Cliente / Pagador <span class="text-zinc-500">(opcional)</span></label>
-                        <input type="text" id="tx-entity" placeholder="Ex: Cliente Balcão" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500">
+                        <input type="text" id="tx-entity" placeholder="Ex: Carlos Silva" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-zinc-300 mb-1">Categoria</label>
-                        <select id="tx-category" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-bronze-500"></select>
+                        <select id="tx-category" onchange="onTxCategoryChange()" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-bronze-500"></select>
+                    </div>
+                </div>
+
+                <!-- Campo Exclusivo quando Categoria = Plano Mensal -->
+                <div id="tx-plan-credits-box" class="hidden p-3 rounded-xl bg-sky-500/10 border border-sky-500/35 space-y-2">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-sky-300">Quantas vezes (sessões) o plano dá direito? *</label>
+                            <span class="text-[11px] text-zinc-400">Cada atendimento Seg–Qui desconta 1 uso deste cliente</span>
+                        </div>
+                        <div class="relative w-24 shrink-0">
+                            <input type="number" id="tx-plan-credits" min="1" max="31" value="4" class="w-full bg-obsidian-950 border border-sky-500/50 rounded-xl pl-3 pr-7 py-2 text-sm font-extrabold text-sky-300 text-center focus:outline-none">
+                            <span class="text-xs text-zinc-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">x</span>
+                        </div>
                     </div>
                 </div>
 
@@ -842,14 +868,18 @@ notify pgrst, 'reload schema';</textarea>
                     <input type="text" id="tx-desc" required placeholder="Ex: Venda de Pomada / Compra de Lâminas" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500">
                 </div>
 
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
+                <div class="grid grid-cols-12 gap-2.5">
+                    <div class="col-span-5">
                         <label class="block text-xs font-medium text-zinc-300 mb-1">Valor Total (R$) *</label>
-                        <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0,00" oninput="onTxTotalAmountInput()" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3.5 py-2 text-sm font-bold text-white focus:outline-none focus:border-bronze-500">
+                        <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0,00" oninput="onTxTotalAmountInput()" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-bronze-500">
                     </div>
-                    <div>
-                        <label class="block text-xs font-medium text-zinc-300 mb-1">Data do Lançamento *</label>
-                        <input type="date" id="tx-date" required class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-bronze-500">
+                    <div class="col-span-4">
+                        <label class="block text-xs font-medium text-zinc-300 mb-1">Data *</label>
+                        <input type="date" id="tx-date" required class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-bronze-500">
+                    </div>
+                    <div class="col-span-3">
+                        <label class="block text-xs font-medium text-zinc-300 mb-1">Horário *</label>
+                        <input type="time" id="tx-time" required class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-bronze-500">
                     </div>
                 </div>
 
@@ -889,14 +919,14 @@ notify pgrst, 'reload schema';</textarea>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 3: CONFIRMAÇÃO DE EXCLUSÃO GENÉRICA                             -->
+    <!-- MODAL 3: CONFIRMAÇÃO DE EXCLUSÃO / AVISO                              -->
     <!-- ===================================================================== -->
     <div id="modal-confirm" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl fade-in">
             <h3 id="confirm-title" class="text-base font-bold text-white mb-2">Confirmar Exclusão</h3>
-            <p id="confirm-msg" class="text-xs text-zinc-400 mb-5">Tem certeza que deseja remover este item?</p>
+            <p id="confirm-msg" class="text-xs text-zinc-400 mb-5 leading-relaxed">Tem certeza que deseja remover este item?</p>
             <div class="flex gap-2.5">
-                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-zinc-300 text-xs font-semibold">Cancelar</button>
+                <button id="confirm-cancel-btn" onclick="closeConfirmModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-zinc-300 text-xs font-semibold">Cancelar</button>
                 <button id="confirm-yes-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold">Excluir</button>
             </div>
         </div>
@@ -906,7 +936,7 @@ notify pgrst, 'reload schema';</textarea>
     <div id="toast-box" class="fixed top-16 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
     <!-- ===================================================================== -->
-    <!-- LÓGICA JAVASCRIPT + SUPABASE AUTH (USUÁRIO E SENHA)                   -->
+    <!-- LÓGICA JAVASCRIPT + SUPABASE AUTH                                     -->
     <!-- ===================================================================== -->
     <script>
         const DEFAULT_SUPABASE_URL = "https://eogxkyxkzhwfqxlzvoxt.supabase.co";
@@ -935,7 +965,8 @@ notify pgrst, 'reload schema';</textarea>
             barbeiros: [],
             agendamentos: [],
             caixa: [],
-            pendencias: []
+            pendencias: [],
+            planos: []
         };
 
         let supabaseClient = null;
@@ -984,7 +1015,7 @@ notify pgrst, 'reload schema';</textarea>
             document.getElementById("logged-username-display").textContent = extractDisplayUsername(userEmail);
         }
 
-        // --- UTILITÁRIOS DE DATA E FORMATAÇÃO ---
+        // --- UTILITÁRIOS DE DATA, HORA E FORMATAÇÃO ---
         function getDateOffsetStr(daysOffset = 0) {
             const d = new Date();
             d.setDate(d.getDate() + daysOffset);
@@ -992,6 +1023,13 @@ notify pgrst, 'reload schema';</textarea>
             const m = String(d.getMonth() + 1).padStart(2, "0");
             const day = String(d.getDate()).padStart(2, "0");
             return `${y}-${m}-${day}`;
+        }
+
+        function getCurrentTimeStr() {
+            const d = new Date();
+            const hh = String(d.getHours()).padStart(2, "0");
+            const mm = String(d.getMinutes()).padStart(2, "0");
+            return `${hh}:${mm}`;
         }
 
         function formatBRL(val) {
@@ -1003,6 +1041,17 @@ notify pgrst, 'reload schema';</textarea>
             if (!dateStr) return "";
             const [y, m, d] = dateStr.split("-");
             return `${d}/${m}/${y}`;
+        }
+
+        function extractTxDateAndTime(tx) {
+            // Extrai horário se estiver armazenado no campo forma_pagamento ("PIX • 14:35") ou hora_pagamento
+            if (tx.hora_pagamento) return { date: tx.data, time: tx.hora_pagamento, method: tx.forma_pagamento };
+            const rawPay = tx.forma_pagamento || "";
+            const parts = rawPay.split(" • ");
+            if (parts.length === 2 && /^\d{2}:\d{2}$/.test(parts[1])) {
+                return { date: tx.data, time: parts[1], method: parts[0] };
+            }
+            return { date: tx.data, time: "", method: rawPay };
         }
 
         function getWeekdayName(dateStr) {
@@ -1038,7 +1087,58 @@ notify pgrst, 'reload schema';</textarea>
             setTimeout(() => {
                 el.style.opacity = "0";
                 setTimeout(() => el.remove(), 250);
-            }, 3000);
+            }, 3400);
+        }
+
+        // --- GERENCIAMENTO DE PLANOS MENSAIS (CRÉDITOS/SESSÕES) ---
+        function normalizeClientNameKey(name) {
+            return (name || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        }
+
+        function findActiveClientPlan(clientName) {
+            const key = normalizeClientNameKey(clientName);
+            if (!key || key === "cliente balcao") return null;
+            // Procura plano ativo (com saldo restante > 0) mais recente para este cliente
+            const matching = state.planos.filter(p => normalizeClientNameKey(p.cliente_nome) === key && (p.total_sessoes - p.sessoes_usadas) > 0);
+            if (matching.length > 0) return matching[0];
+            // Se não tiver com saldo > 0, retorna o último esgotado para avisar que acabou
+            const exhausted = state.planos.filter(p => normalizeClientNameKey(p.cliente_nome) === key);
+            return exhausted.length > 0 ? exhausted[0] : null;
+        }
+
+        function updatePlanClientsDatalist() {
+            const dl = document.getElementById("datalist-plan-clients");
+            if (!dl) return;
+            const uniqueNames = Array.from(new Set(state.planos.map(p => p.cliente_nome)));
+            dl.innerHTML = uniqueNames.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join("");
+        }
+
+        async function savePlanoRecord(plano) {
+            const idx = state.planos.findIndex(p => p.id === plano.id);
+            if (idx >= 0) state.planos[idx] = plano;
+            else state.planos.unshift(plano);
+            saveLocalState();
+            updatePlanClientsDatalist();
+
+            if (supabaseClient && isSupabaseConnected) {
+                const sbRow = {
+                    id: plano.id,
+                    tipo: "entrada",
+                    descricao: `${plano.cliente_nome} | ${plano.total_sessoes} | ${plano.sessoes_usadas}`,
+                    categoria: "PLANO_CONTROLE",
+                    valor: Number(plano.valor_pago || 0),
+                    forma_pagamento: (plano.total_sessoes - plano.sessoes_usadas) > 0 ? "ATIVO" : "ESGOTADO",
+                    data: plano.data_pagamento || getDateOffsetStr(0),
+                    agendamento_id: null
+                };
+                await supabaseClient.from("rosin_caixa").upsert(sbRow);
+            }
+        }
+
+        async function deletePlanoRecord(id) {
+            state.planos = state.planos.filter(p => p.id !== id);
+            updatePlanClientsDatalist();
+            await dbDelete("rosin_caixa", id);
         }
 
         // --- PERSISTÊNCIA LOCAL E SUPABASE ---
@@ -1069,18 +1169,21 @@ notify pgrst, 'reload schema';</textarea>
                     state.agendamentos = parsed.agendamentos || [];
                     state.caixa = parsed.caixa || [];
                     state.pendencias = parsed.pendencias || [];
+                    state.planos = parsed.planos || [];
                 } else {
                     state.servicos = [...OFFICIAL_SERVICES];
                     state.barbeiros = [{ id: "brb-rosin", nome: "Rosin" }];
                     state.agendamentos = [];
                     state.caixa = [];
                     state.pendencias = [];
+                    state.planos = [];
                     saveLocalState();
                 }
             } catch (e) {
                 state.servicos = [...OFFICIAL_SERVICES];
                 state.barbeiros = [{ id: "brb-rosin", nome: "Rosin" }];
                 state.pendencias = [];
+                state.planos = [];
             }
         }
 
@@ -1146,9 +1249,7 @@ notify pgrst, 'reload schema';</textarea>
                     password: password
                 });
 
-                if (error) {
-                    throw new Error("Usuário ou senha incorretos.");
-                }
+                if (error) throw new Error("Usuário ou senha incorretos.");
 
                 showAppShell(data.user.email);
                 await connectAndSyncData(true);
@@ -1164,14 +1265,11 @@ notify pgrst, 'reload schema';</textarea>
 
         async function logoutUser() {
             const client = getSupabaseClient();
-            if (client) {
-                await client.auth.signOut();
-            }
+            if (client) await client.auth.signOut();
             document.getElementById("login-password").value = "";
             showAuthScreen();
         }
 
-        // --- ALTERAR USUÁRIO E SENHA DO LOGIN ---
         document.getElementById("form-update-credentials").addEventListener("submit", async function(e) {
             e.preventDefault();
             const newUsername = document.getElementById("cfg-new-username").value.trim();
@@ -1182,29 +1280,21 @@ notify pgrst, 'reload schema';</textarea>
                 toast("Preencha o novo usuário ou a nova senha.", "warn");
                 return;
             }
-
             if (newPassword && newPassword.length < 6) {
                 toast("A nova senha deve ter no mínimo 6 caracteres.", "warn");
                 return;
             }
 
             const client = getSupabaseClient();
-            if (!client) {
-                toast("Conexão não disponível.", "error");
-                return;
-            }
+            if (!client) return;
 
             btn.disabled = true;
             btn.textContent = "Salvando...";
 
             try {
                 const updates = {};
-                if (newUsername) {
-                    updates.email = usernameToInternalEmail(newUsername);
-                }
-                if (newPassword) {
-                    updates.password = newPassword;
-                }
+                if (newUsername) updates.email = usernameToInternalEmail(newUsername);
+                if (newPassword) updates.password = newPassword;
 
                 const { data, error } = await client.auth.updateUser(updates);
                 if (error) throw error;
@@ -1275,6 +1365,7 @@ notify pgrst, 'reload schema';</textarea>
 
                 const allCaixaRows = (resCx.data || []).map(c => ({ ...c, valor: Number(c.valor) }));
                 const remotePendencias = [];
+                const remotePlanos = [];
                 const normalCaixa = [];
 
                 allCaixaRows.forEach(row => {
@@ -1292,15 +1383,24 @@ notify pgrst, 'reload schema';</textarea>
                             vencimento: row.data,
                             status: row.forma_pagamento === "QUITADO" ? "quitado" : "aberto"
                         });
+                    } else if (row.categoria === "PLANO_CONTROLE") {
+                        const parts = (row.descricao || "").split(" | ");
+                        remotePlanos.push({
+                            id: row.id,
+                            cliente_nome: parts[0] || "Cliente Mensalista",
+                            total_sessoes: parseInt(parts[1]) || 4,
+                            sessoes_usadas: parseInt(parts[2]) || 0,
+                            valor_pago: Number(row.valor),
+                            data_pagamento: row.data
+                        });
                     } else {
                         normalCaixa.push(row);
                     }
                 });
 
                 state.caixa = normalCaixa;
-                if (remotePendencias.length > 0) {
-                    state.pendencias = remotePendencias;
-                }
+                if (remotePendencias.length > 0) state.pendencias = remotePendencias;
+                if (remotePlanos.length > 0) state.planos = remotePlanos;
 
                 saveLocalState();
                 renderAll();
@@ -1330,6 +1430,7 @@ notify pgrst, 'reload schema';</textarea>
                 if (state.barbeiros.length) await supabaseClient.from("rosin_barbeiros").upsert(state.barbeiros);
                 if (state.agendamentos.length) await supabaseClient.from("rosin_agendamentos").upsert(state.agendamentos);
                 if (state.caixa.length) await supabaseClient.from("rosin_caixa").upsert(state.caixa);
+                for (const pl of state.planos) await savePlanoRecord(pl);
                 toast("Dados enviados para a nuvem!", "success");
             } catch (e) {
                 toast("Erro ao enviar dados.", "error");
@@ -1354,11 +1455,8 @@ notify pgrst, 'reload schema';</textarea>
 
         async function savePendenciaRecord(pend) {
             const idx = state.pendencias.findIndex(p => p.id === pend.id);
-            if (idx >= 0) {
-                state.pendencias[idx] = pend;
-            } else {
-                state.pendencias.unshift(pend);
-            }
+            if (idx >= 0) state.pendencias[idx] = pend;
+            else state.pendencias.unshift(pend);
             saveLocalState();
 
             if (supabaseClient && isSupabaseConnected) {
@@ -1422,7 +1520,7 @@ notify pgrst, 'reload schema';</textarea>
         }
 
         // =====================================================================
-        // MÓDULO 1: AGENDA RÁPIDA (SEM CADASTRO OBRIGATÓRIO)
+        // MÓDULO 1: AGENDA RÁPIDA + VERIFICAÇÃO DE SALDO DO PLANO MENSAL
         // =====================================================================
         function populateBookingDropdowns() {
             const srvSelect = document.getElementById("book-service");
@@ -1445,6 +1543,7 @@ notify pgrst, 'reload schema';</textarea>
                 ).join("") + `<option value="Qualquer Barbeiro">Qualquer Barbeiro</option>`;
                 if (prevBrb) brbSelect.value = prevBrb;
             }
+            updatePlanClientsDatalist();
         }
 
         function onBookingServiceChange() {
@@ -1460,22 +1559,69 @@ notify pgrst, 'reload schema';</textarea>
         function evaluateMonthlyPlanRule() {
             const isPlan = document.getElementById("book-is-plan")?.checked;
             const dateStr = document.getElementById("book-date")?.value;
+            const clientName = document.getElementById("book-client")?.value.trim();
             const alertBox = document.getElementById("plan-weekend-alert");
+            const creditsBox = document.getElementById("plan-credits-status-box");
             const srvSelect = document.getElementById("book-service");
             const srv = state.servicos.find(s => s.id === srvSelect?.value);
             const normalPrice = srv ? Number(srv.preco) : 0;
 
             if (!isPlan) {
                 if (alertBox) alertBox.classList.add("hidden");
+                if (creditsBox) creditsBox.classList.add("hidden");
                 return;
             }
 
+            // Sexta ou Sábado -> Não cobre plano
             if (isFridayOrSaturday(dateStr)) {
                 if (alertBox) alertBox.classList.remove("hidden");
+                if (creditsBox) creditsBox.classList.add("hidden");
                 document.getElementById("book-price").value = normalPrice.toFixed(2);
-            } else {
-                if (alertBox) alertBox.classList.add("hidden");
+                return;
+            }
+
+            // Segunda a Quinta -> Verifica saldo de sessões do plano
+            if (alertBox) alertBox.classList.add("hidden");
+            if (!creditsBox) return;
+            creditsBox.classList.remove("hidden");
+
+            const plan = findActiveClientPlan(clientName);
+            if (!clientName) {
                 document.getElementById("book-price").value = "0.00";
+                creditsBox.className = "p-3 rounded-xl bg-sky-500/10 border border-sky-500/35 text-sky-200 text-xs space-y-1";
+                creditsBox.innerHTML = `
+                    <strong class="block text-sky-300">Informe o nome do cliente acima</strong>
+                    <span>Digite o nome do cliente mensalista para consultar quantos dias/sessões ainda restam no plano dele.</span>
+                `;
+            } else if (plan) {
+                const restantesAntes = Math.max(0, plan.total_sessoes - plan.sessoes_usadas);
+                if (restantesAntes > 0) {
+                    const restantesDepois = restantesAntes - 1;
+                    document.getElementById("book-price").value = "0.00";
+                    creditsBox.className = "p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-emerald-200 text-xs space-y-1";
+                    creditsBox.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <strong class="text-emerald-300">Plano Ativo Encontrado (${plan.total_sessoes}x)</strong>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">${restantesAntes} restante(s)</span>
+                        </div>
+                        <span class="block">Este atendimento vai utilizar <strong>+1 dia do plano</strong> (já usado: ${plan.sessoes_usadas} de ${plan.total_sessoes}).</span>
+                        <span class="block text-emerald-300 font-semibold">Após este atendimento restarão ${restantesDepois} dia(s) a utilizar.</span>
+                    `;
+                } else {
+                    document.getElementById("book-price").value = normalPrice.toFixed(2);
+                    creditsBox.className = "p-3 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-200 text-xs space-y-1";
+                    creditsBox.innerHTML = `
+                        <strong class="block text-rose-300">Atenção: Todas as ${plan.total_sessoes}x do plano já foram usadas!</strong>
+                        <span>Este cliente não possui mais dias em haver no plano pago. O valor avulso (${formatBRL(normalPrice)}) foi preenchido — ou lance a renovação do plano no Caixa.</span>
+                    `;
+                }
+            } else {
+                document.getElementById("book-price").value = "0.00";
+                creditsBox.className = "p-3 rounded-xl bg-sky-500/10 border border-sky-500/35 text-sky-200 text-xs space-y-1";
+                creditsBox.innerHTML = `
+                    <strong class="block text-sky-300">Nenhum plano ativo encontrado para "${clientName}"</strong>
+                    <span>Valor zerado para plano (R$ 0,00). Dica: Ao receber o valor da mensalidade em <strong>Caixa → + Nova Entrada → Plano Mensal</strong>, informe quantas vezes (x) ele dá direito para controle automático.</span>
+                `;
             }
         }
 
@@ -1574,9 +1720,17 @@ notify pgrst, 'reload schema';</textarea>
                     borderStyle = "border-obsidian-800/60 bg-obsidian-900/40 opacity-60";
                 }
 
-                const planBadge = a.plano_mensal
-                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Plano Mensal</span>`
-                    : "";
+                // Etiqueta de Plano Mensal + Saldo Restante do Cliente
+                let planBadge = "";
+                if (a.plano_mensal) {
+                    const clientPlan = findActiveClientPlan(a.cliente_nome);
+                    if (clientPlan) {
+                        const rem = Math.max(0, clientPlan.total_sessoes - clientPlan.sessoes_usadas);
+                        planBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Plano Mensal • Restam ${rem} de ${clientPlan.total_sessoes}x</span>`;
+                    } else {
+                        planBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Plano Mensal</span>`;
+                    }
+                }
 
                 const cleanPhone = (a.telefone || "").replace(/\D/g, "");
                 let whatsBtn = "";
@@ -1694,6 +1848,7 @@ notify pgrst, 'reload schema';</textarea>
             document.getElementById("book-phone").value = a.telefone || "";
             document.getElementById("book-is-plan").checked = !!a.plano_mensal;
 
+            evaluateMonthlyPlanRule();
             document.getElementById("booking-form-title").textContent = "Editando Reserva";
             document.getElementById("btn-cancel-edit").classList.remove("hidden");
             document.getElementById("btn-submit-booking").querySelector("span").textContent = "Salvar Alterações";
@@ -1706,6 +1861,7 @@ notify pgrst, 'reload schema';</textarea>
             document.getElementById("book-phone").value = "";
             document.getElementById("book-is-plan").checked = false;
             document.getElementById("plan-weekend-alert").classList.add("hidden");
+            document.getElementById("plan-credits-status-box").classList.add("hidden");
             document.getElementById("book-date").value = document.getElementById("agenda-filter-date").value || getDateOffsetStr(0);
 
             document.getElementById("booking-form-title").textContent = "Reservar Horário";
@@ -1723,16 +1879,36 @@ notify pgrst, 'reload schema';</textarea>
             toast("Agendamento cancelado.", "warn");
         }
 
+        // REGRA 1: Permitir exclusão de agendamento SOMENTE depois de ter excluído a entrada no financeiro
         function askDeleteBooking(id) {
+            const linkedTx = state.caixa.filter(c => c.agendamento_id === id);
+            if (linkedTx.length > 0) {
+                openInfoAlertModal(
+                    "Exclusão Bloqueada",
+                    "Este agendamento já possui lançamento financeiro registrado no Caixa. Para manter o caixa correto, exclua primeiro a entrada correspondente na aba Caixa e depois remova o agendamento."
+                );
+                return;
+            }
+
+            const bk = state.agendamentos.find(a => a.id === id);
             openConfirmModal("Excluir Agendamento", "Deseja apagar este registro da agenda?", async () => {
+                // Se o agendamento concluiu consumindo 1 uso de plano mensal e o financeiro já foi removido, devolve o crédito
+                if (bk && bk.plano_consumido_id) {
+                    const pl = state.planos.find(p => p.id === bk.plano_consumido_id);
+                    if (pl && pl.sessoes_usadas > 0) {
+                        pl.sessoes_usadas -= 1;
+                        await savePlanoRecord(pl);
+                    }
+                }
                 state.agendamentos = state.agendamentos.filter(a => a.id !== id);
                 await dbDelete("rosin_agendamentos", id);
                 renderAgenda();
+                renderCaixa();
                 toast("Agendamento removido.", "warn");
             });
         }
 
-        // --- MODAL DE CONCLUSÃO -> ENTRADA NO CAIXA (MÚLTIPLAS CONDIÇÕES + PARCIAL) ---
+        // --- MODAL DE CONCLUSÃO -> ENTRADA NO CAIXA (DATA + HORA + MULTI + PARCIAL + PLANO) ---
         function addPaymentSplitRow(containerId, defaultMethod = "PIX", defaultAmount = "") {
             const container = document.getElementById(containerId);
             if (!container) return;
@@ -1813,7 +1989,24 @@ notify pgrst, 'reload schema';</textarea>
             document.getElementById("comp-client").textContent = a.cliente_nome;
             document.getElementById("comp-service").textContent = a.servico_nome;
             document.getElementById("comp-price").value = Number(a.valor).toFixed(2);
+            document.getElementById("comp-pay-date").value = getDateOffsetStr(0);
+            document.getElementById("comp-pay-time").value = getCurrentTimeStr();
             document.getElementById("comp-due-date").value = getDateOffsetStr(7);
+
+            const planRow = document.getElementById("comp-plan-info-row");
+            const planText = document.getElementById("comp-plan-info-text");
+            if (a.plano_mensal && !isFridayOrSaturday(a.data)) {
+                const pl = findActiveClientPlan(a.cliente_nome);
+                if (pl && (pl.total_sessoes - pl.sessoes_usadas) > 0) {
+                    const remAfter = (pl.total_sessoes - pl.sessoes_usadas) - 1;
+                    planRow.classList.remove("hidden");
+                    planText.textContent = `Descontará 1 uso (restarão ${remAfter} de ${pl.total_sessoes}x)`;
+                } else {
+                    planRow.classList.add("hidden");
+                }
+            } else {
+                planRow.classList.add("hidden");
+            }
 
             const splitsContainer = document.getElementById("comp-splits-list");
             splitsContainer.innerHTML = "";
@@ -1835,6 +2028,8 @@ notify pgrst, 'reload schema';</textarea>
             e.preventDefault();
             const id = document.getElementById("comp-id").value;
             const valorTotal = Math.max(0, parseFloat(document.getElementById("comp-price").value) || 0);
+            const payDate = document.getElementById("comp-pay-date").value || getDateOffsetStr(0);
+            const payTime = document.getElementById("comp-pay-time").value || getCurrentTimeStr();
             const splits = readPaymentSplits("comp-splits-list");
             const totalPagoAgora = splits.reduce((acc, s) => acc + s.amount, 0);
             const restanteAberto = Math.max(0, valorTotal - totalPagoAgora);
@@ -1842,6 +2037,19 @@ notify pgrst, 'reload schema';</textarea>
 
             const a = state.agendamentos.find(item => item.id === id);
             if (!a) return;
+
+            // Desconta 1 sessão se for Plano Mensal (Segunda a Quinta)
+            let planUsageNote = "";
+            if (a.plano_mensal && !isFridayOrSaturday(a.data)) {
+                const pl = findActiveClientPlan(a.cliente_nome);
+                if (pl && (pl.total_sessoes - pl.sessoes_usadas) > 0) {
+                    pl.sessoes_usadas += 1;
+                    a.plano_consumido_id = pl.id;
+                    await savePlanoRecord(pl);
+                    const rem = pl.total_sessoes - pl.sessoes_usadas;
+                    planUsageNote = ` [Plano: ${pl.sessoes_usadas}/${pl.total_sessoes}x • Restam ${rem}]`;
+                }
+            }
 
             a.status = "concluido";
             a.valor = valorTotal;
@@ -1851,11 +2059,11 @@ notify pgrst, 'reload schema';</textarea>
                 const newTx = {
                     id: uid(),
                     tipo: "entrada",
-                    descricao: `${a.servico_nome} — ${a.cliente_nome}`,
+                    descricao: `${a.servico_nome} — ${a.cliente_nome}${planUsageNote}`,
                     categoria: a.plano_mensal ? "Plano Mensal" : "Serviço",
                     valor: 0,
-                    forma_pagamento: "Plano / Cortesia",
-                    data: a.data,
+                    forma_pagamento: `Plano / Cortesia • ${payTime}`,
+                    data: payDate,
                     agendamento_id: a.id
                 };
                 state.caixa.unshift(newTx);
@@ -1866,11 +2074,11 @@ notify pgrst, 'reload schema';</textarea>
                     const newTx = {
                         id: uid(),
                         tipo: "entrada",
-                        descricao: `${a.servico_nome} — ${a.cliente_nome}${isParcial ? " (Parc.)" : ""}`,
+                        descricao: `${a.servico_nome} — ${a.cliente_nome}${isParcial ? " (Parc.)" : ""}${planUsageNote}`,
                         categoria: a.plano_mensal ? "Plano Mensal" : "Serviço",
                         valor: sp.amount,
-                        forma_pagamento: sp.method,
-                        data: a.data,
+                        forma_pagamento: `${sp.method} • ${payTime}`,
+                        data: payDate,
                         agendamento_id: a.id
                     };
                     state.caixa.unshift(newTx);
@@ -1897,14 +2105,14 @@ notify pgrst, 'reload schema';</textarea>
             renderCaixa();
 
             if (restanteAberto > 0.009) {
-                toast(`Recebido ${totalPagoAgora.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} • Restante de ${restanteAberto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} em Clientes em Aberto!`, "warn");
+                toast(`Recebido ${totalPagoAgora.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} às ${payTime} • Restante em Clientes em Aberto!`, "warn");
             } else {
-                toast(`Recebimento concluído! +${totalPagoAgora.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} no caixa.`);
+                toast(`Concluído às ${payTime}!${planUsageNote ? " 1 dia descontado do plano." : ""}`);
             }
         });
 
         // =====================================================================
-        // MÓDULO 2: CONTROLE DE ENTRADAS, SAÍDAS, EM ABERTO E CONTAS A PAGAR
+        // MÓDULO 2: CONTROLE DE ENTRADAS, SAÍDAS, PLANOS, EM ABERTO E A PAGAR
         // =====================================================================
         function setCaixaPeriod(period) {
             caixaPeriod = period;
@@ -1925,6 +2133,7 @@ notify pgrst, 'reload schema';</textarea>
                 let baseColor = "text-zinc-300 border-obsidian-800";
                 if (t === "entrada") baseColor = "text-emerald-400 border-obsidian-800";
                 if (t === "saida") baseColor = "text-rose-400 border-obsidian-800";
+                if (t === "planos_ativos") baseColor = "text-sky-400 border-sky-500/30";
                 if (t === "clientes_aberto") baseColor = "text-amber-400 border-amber-500/30";
                 if (t === "contas_pagar") baseColor = "text-orange-400 border-orange-500/30";
 
@@ -1980,11 +2189,70 @@ notify pgrst, 'reload schema';</textarea>
 
             const abertosReceber = state.pendencias.filter(p => p.tipo === "receber" && p.status !== "quitado" && p.valor_restante > 0.009);
             const abertosPagar = state.pendencias.filter(p => p.tipo === "pagar" && p.status !== "quitado" && p.valor_restante > 0.009);
+            const planosAtivosCount = state.planos.filter(p => (p.total_sessoes - p.sessoes_usadas) > 0).length;
+
             document.getElementById("badge-clientes-aberto").textContent = abertosReceber.length;
             document.getElementById("badge-contas-pagar").textContent = abertosPagar.length;
+            document.getElementById("badge-planos-ativos").textContent = planosAtivosCount;
 
             const bannerEl = document.getElementById("caixa-report-banner");
             const listEl = document.getElementById("caixa-list");
+
+            // MODO RELATÓRIO: PLANOS MENSAIS ATIVOS E SALDO DE DIAS
+            if (caixaType === "planos_ativos") {
+                bannerEl.classList.remove("hidden");
+                document.getElementById("report-banner-title").textContent = "Controle de Planos Mensais (Dias Utilizados x Dias Restantes)";
+                document.getElementById("report-banner-sub").textContent = "Cada atendimento de Segunda a Quinta desconta 1 uso do saldo do cliente";
+                document.getElementById("report-banner-right-label").textContent = "Planos com Saldo";
+                const totEl = document.getElementById("report-banner-total");
+                totEl.textContent = `${planosAtivosCount} ativo(s)`;
+                totEl.className = "text-lg font-extrabold text-sky-400";
+
+                if (state.planos.length === 0) {
+                    listEl.innerHTML = `
+                        <div class="bg-obsidian-900/60 border border-dashed border-obsidian-800 rounded-2xl p-8 text-center">
+                            <p class="text-sm font-medium text-zinc-400">Nenhum plano mensal cadastrado ainda.</p>
+                            <p class="text-xs text-zinc-500 mt-1">Toque em <strong>+ Nova Entrada</strong>, selecione a categoria <strong>Recebimento Plano Mensal</strong> e informe o cliente e quantas vezes (x) o plano dá direito.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                listEl.innerHTML = state.planos.map(pl => {
+                    const restantes = Math.max(0, pl.total_sessoes - pl.sessoes_usadas);
+                    const isActive = restantes > 0;
+                    return `
+                        <div class="bg-obsidian-900 border ${isActive ? "border-sky-500/35" : "border-obsidian-800 opacity-70"} rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-sm font-bold text-white">${pl.cliente_nome}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive ? "bg-sky-500/15 text-sky-300 border border-sky-500/30" : "bg-zinc-800 text-zinc-400"}">
+                                        ${isActive ? `Faltam ${restantes} de ${pl.total_sessoes}x` : "Plano Concluído (0 restantes)"}
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-400">
+                                    <span>Contratado: <strong class="text-zinc-200">${pl.total_sessoes}x</strong></span>
+                                    <span>• Já usados: <strong class="text-bronze-400">${pl.sessoes_usadas}x</strong></span>
+                                    <span>• Pago em: ${formatDateBR(pl.data_pagamento)}</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-obsidian-800">
+                                <div class="text-left sm:text-right">
+                                    <span class="text-[10px] text-zinc-500 block">Dias a Utilizar</span>
+                                    <strong class="text-base font-extrabold ${isActive ? "text-sky-400" : "text-zinc-500"}">${restantes} dia(s)</strong>
+                                </div>
+                                <button type="button" onclick="askDeletePlano('${pl.id}')" title="Remover controle do plano" class="p-2 rounded-xl bg-obsidian-950 hover:bg-rose-500/20 border border-obsidian-800 text-zinc-400 hover:text-rose-400">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                lucide.createIcons({ nodes: [listEl] });
+                return;
+            }
 
             // MODO RELATÓRIO: CLIENTES EM ABERTO OU CONTAS A PAGAR
             if (caixaType === "clientes_aberto" || caixaType === "contas_pagar") {
@@ -1997,6 +2265,7 @@ notify pgrst, 'reload schema';</textarea>
                     ? "Relatório de Clientes em Aberto (A Receber)"
                     : "Relatório de Contas a Pagar (Fornecedores / Despesas)";
                 document.getElementById("report-banner-sub").textContent = `${items.length} pendência(s) em aberto`;
+                document.getElementById("report-banner-right-label").textContent = "Total Pendente";
                 const totEl = document.getElementById("report-banner-total");
                 totEl.textContent = formatBRL(totalPendente);
                 totEl.className = `text-lg font-extrabold ${isReceber ? "text-amber-400" : "text-orange-400"}`;
@@ -2051,11 +2320,17 @@ notify pgrst, 'reload schema';</textarea>
                 return;
             }
 
-            // MODO EXTRATO NORMAL DO CAIXA
+            // MODO EXTRATO NORMAL DO CAIXA (COM DATA E HORÁRIO)
             bannerEl.classList.add("hidden");
             const filteredList = periodTxs
                 .filter(t => caixaType === "all" ? true : t.tipo === caixaType)
-                .sort((a, b) => b.data.localeCompare(a.data));
+                .sort((a, b) => {
+                    const dtA = extractTxDateAndTime(a);
+                    const dtB = extractTxDateAndTime(b);
+                    const keyA = `${dtA.date} ${dtA.time || "00:00"}`;
+                    const keyB = `${dtB.date} ${dtB.time || "00:00"}`;
+                    return keyB.localeCompare(keyA);
+                });
 
             if (filteredList.length === 0) {
                 listEl.innerHTML = `
@@ -2068,6 +2343,9 @@ notify pgrst, 'reload schema';</textarea>
 
             listEl.innerHTML = filteredList.map(t => {
                 const isIn = t.tipo === "entrada";
+                const info = extractTxDateAndTime(t);
+                const dateTimeText = info.time ? `${formatDateBR(info.date)} às ${info.time}` : formatDateBR(info.date);
+
                 return `
                     <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
@@ -2077,9 +2355,9 @@ notify pgrst, 'reload schema';</textarea>
                             <div class="min-w-0">
                                 <p class="text-sm font-semibold text-white truncate">${t.descricao}</p>
                                 <div class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400 mt-0.5">
-                                    <span>${formatDateBR(t.data)}</span>
+                                    <span class="text-zinc-300 font-medium">${dateTimeText}</span>
                                     <span class="px-2 py-0.5 rounded bg-obsidian-950 border border-obsidian-800">${t.categoria}</span>
-                                    <span>${t.forma_pagamento}</span>
+                                    <span>${info.method}</span>
                                 </div>
                             </div>
                         </div>
@@ -2097,6 +2375,21 @@ notify pgrst, 'reload schema';</textarea>
             }).join("");
 
             lucide.createIcons({ nodes: [listEl] });
+        }
+
+        function onTxCategoryChange() {
+            const tipo = document.getElementById("tx-type").value;
+            const cat = document.getElementById("tx-category").value;
+            const planBox = document.getElementById("tx-plan-credits-box");
+            if (tipo === "entrada" && cat === "Plano Mensal") {
+                planBox.classList.remove("hidden");
+                const descEl = document.getElementById("tx-desc");
+                if (!descEl.value.trim()) {
+                    descEl.value = "Mensalidade Plano Mensal";
+                }
+            } else {
+                planBox.classList.add("hidden");
+            }
         }
 
         function onTxTotalAmountInput() {
@@ -2135,7 +2428,9 @@ notify pgrst, 'reload schema';</textarea>
             document.getElementById("tx-desc").value = "";
             document.getElementById("tx-amount").value = "";
             document.getElementById("tx-date").value = getDateOffsetStr(0);
+            document.getElementById("tx-time").value = getCurrentTimeStr();
             document.getElementById("tx-due-date").value = getDateOffsetStr(7);
+            document.getElementById("tx-plan-credits").value = "4";
 
             const titleEl = document.getElementById("tx-modal-title");
             const entityLabel = document.getElementById("tx-entity-label");
@@ -2148,7 +2443,7 @@ notify pgrst, 'reload schema';</textarea>
 
             if (tipo === "entrada") {
                 titleEl.textContent = "+ Registrar Nova Entrada";
-                entityLabel.innerHTML = `Cliente / Pagador <span class="text-zinc-500">(obrigatório se ficar em aberto)</span>`;
+                entityLabel.innerHTML = `Cliente / Pagador <span class="text-zinc-500">(obrigatório p/ Plano)</span>`;
                 document.getElementById("tx-entity").placeholder = "Ex: Carlos Silva";
                 catEl.innerHTML = `
                     <option value="Venda de Produto">Venda de Produto (Pomada/Óleo)</option>
@@ -2172,6 +2467,7 @@ notify pgrst, 'reload schema';</textarea>
                 btnEl.className = "flex-1 py-2.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold";
             }
 
+            onTxCategoryChange();
             updateTxSplitSummary();
             const modal = document.getElementById("modal-transaction");
             modal.classList.remove("hidden");
@@ -2209,26 +2505,49 @@ notify pgrst, 'reload schema';</textarea>
             e.preventDefault();
             const tipo = document.getElementById("tx-type").value;
             const settleId = document.getElementById("tx-settle-pendencia-id").value;
-            const entityName = document.getElementById("tx-entity").value.trim() || (tipo === "entrada" ? "Cliente Balcão" : "Fornecedor Geral");
+            const rawEntity = document.getElementById("tx-entity").value.trim();
+            const categoria = document.getElementById("tx-category").value;
+
+            if (tipo === "entrada" && categoria === "Plano Mensal" && !rawEntity) {
+                toast("Informe o nome do cliente para registrar o Plano Mensal!", "warn");
+                document.getElementById("tx-entity").focus();
+                return;
+            }
+
+            const entityName = rawEntity || (tipo === "entrada" ? "Cliente Balcão" : "Fornecedor Geral");
             const descricao = document.getElementById("tx-desc").value.trim();
             const valorTotal = Math.max(0, parseFloat(document.getElementById("tx-amount").value) || 0);
             const data = document.getElementById("tx-date").value;
-            const categoria = document.getElementById("tx-category").value;
+            const hora = document.getElementById("tx-time").value || getCurrentTimeStr();
             const dueDate = document.getElementById("tx-due-date").value || getDateOffsetStr(7);
 
             const splits = readPaymentSplits("tx-splits-list");
             const totalPagoAgora = splits.reduce((acc, s) => acc + s.amount, 0);
             const restanteAberto = Math.max(0, valorTotal - totalPagoAgora);
 
+            let planSuffix = "";
+            if (tipo === "entrada" && categoria === "Plano Mensal" && !settleId) {
+                const qtdSessoes = Math.max(1, parseInt(document.getElementById("tx-plan-credits").value) || 4);
+                planSuffix = ` [${qtdSessoes}x]`;
+                await savePlanoRecord({
+                    id: uid(),
+                    cliente_nome: entityName,
+                    total_sessoes: qtdSessoes,
+                    sessoes_usadas: 0,
+                    valor_pago: valorTotal,
+                    data_pagamento: data
+                });
+            }
+
             for (const sp of splits) {
                 const isParcial = restanteAberto > 0.009 || splits.length > 1;
                 const record = {
                     id: uid(),
                     tipo,
-                    descricao: `${descricao} (${entityName})${isParcial ? " [Parc.]" : ""}`,
+                    descricao: `${descricao} (${entityName})${planSuffix}${isParcial ? " [Parc.]" : ""}`,
                     categoria,
                     valor: sp.amount,
-                    forma_pagamento: sp.method,
+                    forma_pagamento: `${sp.method} • ${hora}`,
                     data,
                     agendamento_id: null
                 };
@@ -2264,11 +2583,21 @@ notify pgrst, 'reload schema';</textarea>
             renderCaixa();
 
             if (restanteAberto > 0.009 && !settleId) {
-                toast(`Salvo! Restante de ${restanteAberto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} enviado para ${tipo === "entrada" ? "Clientes em Aberto" : "Contas a Pagar"}.`, "warn");
+                toast(`Salvo às ${hora}! Restante enviado para ${tipo === "entrada" ? "Clientes em Aberto" : "Contas a Pagar"}.`, "warn");
+            } else if (planSuffix) {
+                toast(`Plano Mensal${planSuffix} de ${entityName} registrado às ${hora}!`);
             } else {
-                toast("Movimentação financeira salva com sucesso!");
+                toast(`Movimentação salva (${formatDateBR(data)} às ${hora})!`);
             }
         });
+
+        function askDeletePlano(id) {
+            openConfirmModal("Excluir Controle de Plano", "Deseja remover este registro de controle de sessões do plano?", async () => {
+                await deletePlanoRecord(id);
+                renderCaixa();
+                toast("Controle de plano removido.", "warn");
+            });
+        }
 
         function askDeletePendencia(id) {
             openConfirmModal("Remover Pendência", "Deseja apagar este registro em aberto?", async () => {
@@ -2283,7 +2612,7 @@ notify pgrst, 'reload schema';</textarea>
                 state.caixa = state.caixa.filter(t => t.id !== id);
                 await dbDelete("rosin_caixa", id);
                 renderCaixa();
-                toast("Lançamento excluído.", "warn");
+                toast("Lançamento excluído. Se pertencia a um agendamento, a exclusão na agenda agora está liberada.", "warn");
             });
         }
 
@@ -2331,9 +2660,7 @@ notify pgrst, 'reload schema';</textarea>
             }
 
             const nodesToUpdate = [srvList, brbList].filter(Boolean);
-            if (nodesToUpdate.length) {
-                lucide.createIcons({ nodes: nodesToUpdate });
-            }
+            if (nodesToUpdate.length) lucide.createIcons({ nodes: nodesToUpdate });
         }
 
         const addServiceForm = document.getElementById("form-add-service");
@@ -2462,7 +2789,7 @@ notify pgrst, 'reload schema';</textarea>
         }
 
         // =====================================================================
-        // MÓDULO 4: BACKUP JSON, SQL COPY & MODAL DE CONFIRMAÇÃO
+        // MÓDULO 4: BACKUP JSON, SQL COPY & MODAIS DE CONFIRMAÇÃO / AVISO
         // =====================================================================
         function copySupabaseSQL() {
             const textarea = document.getElementById("supabase-sql-code");
@@ -2490,7 +2817,14 @@ notify pgrst, 'reload schema';</textarea>
                 try {
                     const imported = JSON.parse(e.target.result);
                     if (imported.servicos && imported.agendamentos && imported.caixa) {
-                        state = imported;
+                        state = {
+                            servicos: imported.servicos || [],
+                            barbeiros: imported.barbeiros || [],
+                            agendamentos: imported.agendamentos || [],
+                            caixa: imported.caixa || [],
+                            pendencias: imported.pendencias || [],
+                            planos: imported.planos || []
+                        };
                         saveLocalState();
                         renderAll();
                         toast("Backup restaurado com sucesso!", "success");
@@ -2507,7 +2841,26 @@ notify pgrst, 'reload schema';</textarea>
         function openConfirmModal(title, msg, onYes) {
             document.getElementById("confirm-title").textContent = title;
             document.getElementById("confirm-msg").textContent = msg;
+            document.getElementById("confirm-cancel-btn").classList.remove("hidden");
+            const yesBtn = document.getElementById("confirm-yes-btn");
+            yesBtn.textContent = "Excluir";
+            yesBtn.className = "flex-1 py-2.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold";
             pendingConfirmCallback = onYes;
+
+            const modal = document.getElementById("modal-confirm");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function openInfoAlertModal(title, msg) {
+            document.getElementById("confirm-title").textContent = title;
+            document.getElementById("confirm-msg").textContent = msg;
+            document.getElementById("confirm-cancel-btn").classList.add("hidden");
+            const yesBtn = document.getElementById("confirm-yes-btn");
+            yesBtn.textContent = "Entendi";
+            yesBtn.className = "flex-1 py-2.5 px-4 rounded-xl bg-bronze-500 hover:bg-bronze-400 text-obsidian-950 text-xs font-bold";
+            pendingConfirmCallback = null;
+
             const modal = document.getElementById("modal-confirm");
             modal.classList.remove("hidden");
             modal.classList.add("flex");
@@ -2565,3 +2918,12 @@ notify pgrst, 'reload schema';</textarea>
     </script>
 </body>
 </html>
+```
+
+Atualizei o `rosin_barber_shop.html` com as 3 regras solicitadas:
+
+1. **Bloqueio de Exclusão na Agenda:** Se o agendamento já tiver sido concluído e lançado no financeiro, o botão de excluir exibe um aviso bloqueando a exclusão até que você remova primeiro a entrada correspondente na aba **Caixa** (e se o agendamento tiver consumido 1 dia de plano mensal, o dia é devolvido ao saldo do cliente).
+2. **Data e Horário nos Pagamentos:** Tanto ao concluir um agendamento quanto ao lançar uma nova entrada/saída, você informa a **Data** e o **Horário (`HH:MM`)** do pagamento, que ficam registrados e visíveis no extrato do Caixa.
+3. **Controle de Dias/Sessões do Plano Mensal:**
+   - Ao lançar um pagamento na categoria **Recebimento Plano Mensal** (em **Caixa → + Nova Entrada**), você escolhe **quantas vezes (`x`)** o plano dá direito (ex: `4x`).
+   - Na **Agenda**, ao digitar o nome do cliente e marcar **"Cliente de Plano Mensal"** (de Segunda a Quinta), o sistema mostra quantos dias ainda restam no plano e sinaliza que será utilizado **+1 dia**, descontando automaticamente ao concluir e exibindo o saldo na aba **Caixa → Planos Mensais**.
