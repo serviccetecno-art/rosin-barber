@@ -2918,12 +2918,3 @@ notify pgrst, 'reload schema';</textarea>
     </script>
 </body>
 </html>
-```
-
-Atualizei o `rosin_barber_shop.html` com as 3 regras solicitadas:
-
-1. **Bloqueio de Exclusão na Agenda:** Se o agendamento já tiver sido concluído e lançado no financeiro, o botão de excluir exibe um aviso bloqueando a exclusão até que você remova primeiro a entrada correspondente na aba **Caixa** (e se o agendamento tiver consumido 1 dia de plano mensal, o dia é devolvido ao saldo do cliente).
-2. **Data e Horário nos Pagamentos:** Tanto ao concluir um agendamento quanto ao lançar uma nova entrada/saída, você informa a **Data** e o **Horário (`HH:MM`)** do pagamento, que ficam registrados e visíveis no extrato do Caixa.
-3. **Controle de Dias/Sessões do Plano Mensal:**
-   - Ao lançar um pagamento na categoria **Recebimento Plano Mensal** (em **Caixa → + Nova Entrada**), você escolhe **quantas vezes (`x`)** o plano dá direito (ex: `4x`).
-   - Na **Agenda**, ao digitar o nome do cliente e marcar **"Cliente de Plano Mensal"** (de Segunda a Quinta), o sistema mostra quantos dias ainda restam no plano e sinaliza que será utilizado **+1 dia**, descontando automaticamente ao concluir e exibindo o saldo na aba **Caixa → Planos Mensais**.
