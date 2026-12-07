@@ -317,6 +317,37 @@
                                     </div>
                                 </label>
 
+                                <!-- Opção: Dar Entrada em Novo Plano Mensal direto na Reserva -->
+                                <div id="book-new-plan-toggle-wrapper" class="hidden space-y-2">
+                                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/35 cursor-pointer hover:border-sky-400/60 transition-colors">
+                                        <input type="checkbox" id="book-start-new-plan" onchange="evaluateMonthlyPlanRule()" class="w-4 h-4 rounded accent-sky-400 cursor-pointer">
+                                        <div class="flex-1">
+                                            <span class="text-xs font-bold text-sky-300 block">+ Dar entrada em Novo Plano Mensal agora</span>
+                                            <span class="text-[11px] text-zinc-400 block">Define quantos dias terá o plano e o valor total manual</span>
+                                        </div>
+                                    </label>
+
+                                    <div id="book-new-plan-fields" class="hidden p-3 rounded-xl bg-obsidian-950 border border-sky-500/40 space-y-2.5">
+                                        <div class="grid grid-cols-2 gap-2.5">
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-sky-300 mb-1">Quantos dias (sessões)? *</label>
+                                                <div class="relative">
+                                                    <input type="number" id="book-new-plan-days" min="1" max="31" value="4" oninput="evaluateMonthlyPlanRule()" class="w-full bg-obsidian-900 border border-sky-500/40 rounded-xl pl-3 pr-7 py-2 text-sm font-extrabold text-sky-300 text-center focus:outline-none focus:border-sky-400">
+                                                    <span class="text-xs text-zinc-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">x</span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-sky-300 mb-1">Valor Total do Plano (R$) *</label>
+                                                <div class="relative">
+                                                    <span class="text-xs text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">R$</span>
+                                                    <input type="number" id="book-new-plan-value" step="0.01" min="0" placeholder="0,00" oninput="evaluateMonthlyPlanRule()" class="w-full bg-obsidian-900 border border-sky-500/40 rounded-xl pl-7 pr-2.5 py-2 text-sm font-extrabold text-emerald-400 text-right focus:outline-none focus:border-sky-400">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <p id="book-new-plan-summary" class="text-[11px] text-zinc-400 leading-relaxed"></p>
+                                    </div>
+                                </div>
+
                                 <!-- Status de Créditos do Plano (Seg a Qui) -->
                                 <div id="plan-credits-status-box" class="hidden p-3 rounded-xl border text-xs space-y-1.5"></div>
 
@@ -674,7 +705,7 @@
                         </div>
                     </div>
 
-                    <!-- Coluna Direita: SQL de Segurança + Como criar novos usuários -->
+                    <!-- Coluna Direita: SQL de Segurança -->
                     <div class="lg:col-span-6 bg-obsidian-900 border border-obsidian-800 rounded-2xl p-5 space-y-3">
                         <div class="flex items-center justify-between gap-2">
                             <div>
@@ -1044,7 +1075,6 @@ notify pgrst, 'reload schema';</textarea>
         }
 
         function extractTxDateAndTime(tx) {
-            // Extrai horário se estiver armazenado no campo forma_pagamento ("PIX • 14:35") ou hora_pagamento
             if (tx.hora_pagamento) return { date: tx.data, time: tx.hora_pagamento, method: tx.forma_pagamento };
             const rawPay = tx.forma_pagamento || "";
             const parts = rawPay.split(" • ");
@@ -1098,10 +1128,8 @@ notify pgrst, 'reload schema';</textarea>
         function findActiveClientPlan(clientName) {
             const key = normalizeClientNameKey(clientName);
             if (!key || key === "cliente balcao") return null;
-            // Procura plano ativo (com saldo restante > 0) mais recente para este cliente
             const matching = state.planos.filter(p => normalizeClientNameKey(p.cliente_nome) === key && (p.total_sessoes - p.sessoes_usadas) > 0);
             if (matching.length > 0) return matching[0];
-            // Se não tiver com saldo > 0, retorna o último esgotado para avisar que acabou
             const exhausted = state.planos.filter(p => normalizeClientNameKey(p.cliente_nome) === key);
             return exhausted.length > 0 ? exhausted[0] : null;
         }
@@ -1558,6 +1586,9 @@ notify pgrst, 'reload schema';</textarea>
 
         function evaluateMonthlyPlanRule() {
             const isPlan = document.getElementById("book-is-plan")?.checked;
+            const startNewPlanEl = document.getElementById("book-start-new-plan");
+            const newPlanToggleWrapper = document.getElementById("book-new-plan-toggle-wrapper");
+            const newPlanFields = document.getElementById("book-new-plan-fields");
             const dateStr = document.getElementById("book-date")?.value;
             const clientName = document.getElementById("book-client")?.value.trim();
             const alertBox = document.getElementById("plan-weekend-alert");
@@ -1569,10 +1600,43 @@ notify pgrst, 'reload schema';</textarea>
             if (!isPlan) {
                 if (alertBox) alertBox.classList.add("hidden");
                 if (creditsBox) creditsBox.classList.add("hidden");
+                if (newPlanToggleWrapper) newPlanToggleWrapper.classList.add("hidden");
+                if (startNewPlanEl) startNewPlanEl.checked = false;
+                if (newPlanFields) newPlanFields.classList.add("hidden");
                 return;
             }
 
-            // Sexta ou Sábado -> Não cobre plano
+            if (newPlanToggleWrapper) newPlanToggleWrapper.classList.remove("hidden");
+            const isStartingNewPlan = !!startNewPlanEl?.checked;
+
+            if (isStartingNewPlan) {
+                if (newPlanFields) newPlanFields.classList.remove("hidden");
+                if (creditsBox) creditsBox.classList.add("hidden");
+
+                const planDays = Math.max(1, parseInt(document.getElementById("book-new-plan-days")?.value) || 4);
+                const planVal = Math.max(0, parseFloat(document.getElementById("book-new-plan-value")?.value) || 0);
+                const isWeekend = isFridayOrSaturday(dateStr);
+                const summaryEl = document.getElementById("book-new-plan-summary");
+
+                if (isWeekend) {
+                    if (alertBox) alertBox.classList.remove("hidden");
+                    document.getElementById("book-price").value = normalPrice.toFixed(2);
+                    if (summaryEl) {
+                        summaryEl.innerHTML = `O plano de <strong>${planDays}x (${formatBRL(planVal)})</strong> ficará ativo para uso de Segunda a Quinta. Como este agendamento é na Sexta/Sábado, o corte de hoje será cobrado à parte (${formatBRL(normalPrice)}).`;
+                    }
+                } else {
+                    if (alertBox) alertBox.classList.add("hidden");
+                    document.getElementById("book-price").value = "0.00";
+                    const restDepois = Math.max(0, planDays - 1);
+                    if (summaryEl) {
+                        summaryEl.innerHTML = `Plano de <strong>${planDays} dia(s)</strong> no valor total de <strong class="text-emerald-400">${formatBRL(planVal)}</strong>. Ao concluir este atendimento, será descontado o 1º dia e restarão <strong class="text-sky-300">${restDepois} dia(s)</strong> em haver.`;
+                    }
+                }
+                return;
+            } else {
+                if (newPlanFields) newPlanFields.classList.add("hidden");
+            }
+
             if (isFridayOrSaturday(dateStr)) {
                 if (alertBox) alertBox.classList.remove("hidden");
                 if (creditsBox) creditsBox.classList.add("hidden");
@@ -1580,7 +1644,6 @@ notify pgrst, 'reload schema';</textarea>
                 return;
             }
 
-            // Segunda a Quinta -> Verifica saldo de sessões do plano
             if (alertBox) alertBox.classList.add("hidden");
             if (!creditsBox) return;
             creditsBox.classList.remove("hidden");
@@ -1591,7 +1654,7 @@ notify pgrst, 'reload schema';</textarea>
                 creditsBox.className = "p-3 rounded-xl bg-sky-500/10 border border-sky-500/35 text-sky-200 text-xs space-y-1";
                 creditsBox.innerHTML = `
                     <strong class="block text-sky-300">Informe o nome do cliente acima</strong>
-                    <span>Digite o nome do cliente mensalista para consultar quantos dias/sessões ainda restam no plano dele.</span>
+                    <span>Digite o nome do cliente mensalista para consultar quantos dias/sessões ainda restam no plano dele — ou marque <strong>"+ Dar entrada em Novo Plano Mensal agora"</strong>.</span>
                 `;
             } else if (plan) {
                 const restantesAntes = Math.max(0, plan.total_sessoes - plan.sessoes_usadas);
@@ -1612,7 +1675,7 @@ notify pgrst, 'reload schema';</textarea>
                     creditsBox.className = "p-3 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-200 text-xs space-y-1";
                     creditsBox.innerHTML = `
                         <strong class="block text-rose-300">Atenção: Todas as ${plan.total_sessoes}x do plano já foram usadas!</strong>
-                        <span>Este cliente não possui mais dias em haver no plano pago. O valor avulso (${formatBRL(normalPrice)}) foi preenchido — ou lance a renovação do plano no Caixa.</span>
+                        <span>Este cliente não possui mais dias em haver. Marque <strong>"+ Dar entrada em Novo Plano Mensal agora"</strong> acima para renovar o plano ou cobre o valor avulso (${formatBRL(normalPrice)}).</span>
                     `;
                 }
             } else {
@@ -1620,7 +1683,7 @@ notify pgrst, 'reload schema';</textarea>
                 creditsBox.className = "p-3 rounded-xl bg-sky-500/10 border border-sky-500/35 text-sky-200 text-xs space-y-1";
                 creditsBox.innerHTML = `
                     <strong class="block text-sky-300">Nenhum plano ativo encontrado para "${clientName}"</strong>
-                    <span>Valor zerado para plano (R$ 0,00). Dica: Ao receber o valor da mensalidade em <strong>Caixa → + Nova Entrada → Plano Mensal</strong>, informe quantas vezes (x) ele dá direito para controle automático.</span>
+                    <span>Valor zerado para plano (R$ 0,00). Se ele está fechando o plano hoje, marque <strong>"+ Dar entrada em Novo Plano Mensal agora"</strong> acima para informar os dias e o valor total.</span>
                 `;
             }
         }
@@ -1673,7 +1736,6 @@ notify pgrst, 'reload schema';</textarea>
             document.getElementById("agenda-pending-count").textContent = pendingCount;
             document.getElementById("agenda-done-count").textContent = doneCount;
 
-            // Grade de Horários Rápidos (08:00 às 20:00)
             const busyTimes = new Set(dayBookings.filter(a => a.status !== "cancelado").map(a => a.hora));
             const slotsContainer = document.getElementById("quick-slots-container");
             if (slotsContainer) {
@@ -1692,7 +1754,6 @@ notify pgrst, 'reload schema';</textarea>
                 slotsContainer.innerHTML = slotsHtml;
             }
 
-            // Lista de Agendamentos do Dia
             const listContainer = document.getElementById("agenda-list-container");
             if (!listContainer) return;
 
@@ -1720,7 +1781,6 @@ notify pgrst, 'reload schema';</textarea>
                     borderStyle = "border-obsidian-800/60 bg-obsidian-900/40 opacity-60";
                 }
 
-                // Etiqueta de Plano Mensal + Saldo Restante do Cliente
                 let planBadge = "";
                 if (a.plano_mensal) {
                     const clientPlan = findActiveClientPlan(a.cliente_nome);
@@ -1769,10 +1829,17 @@ notify pgrst, 'reload schema';</textarea>
                         <div class="flex items-center justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-obsidian-800">
                             ${whatsBtn}
                             ${!isDone && !isCanceled ? `
-                                <button type="button" onclick="openCompleteModal('${a.id}')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm">
-                                    <i data-lucide="check-circle" class="w-4 h-4 stroke-[2.5]"></i>
-                                    <span>Concluir & Caixa</span>
-                                </button>
+                                ${a.plano_mensal && !isFridayOrSaturday(a.data) && Number(a.valor) === 0 ? `
+                                    <button type="button" onclick="completePlanSessionDirect('${a.id}')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-obsidian-950 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                                        <i data-lucide="user-check" class="w-4 h-4 stroke-[2.5]"></i>
+                                        <span>Atendido (Plano)</span>
+                                    </button>
+                                ` : `
+                                    <button type="button" onclick="openCompleteModal('${a.id}')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                                        <i data-lucide="check-circle" class="w-4 h-4 stroke-[2.5]"></i>
+                                        <span>Concluir & Caixa</span>
+                                    </button>
+                                `}
                                 <button type="button" onclick="editBooking('${a.id}')" title="Editar Reserva" class="p-2 rounded-xl bg-obsidian-950 hover:bg-obsidian-800 border border-obsidian-800 text-zinc-300 transition-colors">
                                     <i data-lucide="pencil" class="w-4 h-4"></i>
                                 </button>
@@ -1794,7 +1861,8 @@ notify pgrst, 'reload schema';</textarea>
         document.getElementById("form-booking").addEventListener("submit", async function(e) {
             e.preventDefault();
             const editId = document.getElementById("book-edit-id").value;
-            const cliente_nome = document.getElementById("book-client").value.trim() || "Cliente Balcão";
+            const rawClient = document.getElementById("book-client").value.trim();
+            const cliente_nome = rawClient || "Cliente Balcão";
             const servico_id = document.getElementById("book-service").value;
             const srvObj = state.servicos.find(s => s.id === servico_id) || { nome: "Serviço", preco: 0 };
             const valor = Math.max(0, parseFloat(document.getElementById("book-price").value) || 0);
@@ -1803,6 +1871,30 @@ notify pgrst, 'reload schema';</textarea>
             const barbeiro_nome = document.getElementById("book-barber").value;
             const telefone = document.getElementById("book-phone").value.trim();
             const plano_mensal = document.getElementById("book-is-plan").checked;
+            const startNewPlan = plano_mensal && document.getElementById("book-start-new-plan")?.checked;
+
+            if (startNewPlan && !rawClient) {
+                toast("Informe o nome do cliente para dar entrada no Plano Mensal!", "warn");
+                document.getElementById("book-client").focus();
+                return;
+            }
+
+            let planEntryVal = 0;
+            let planEntryDays = 0;
+
+            if (startNewPlan && !editId) {
+                planEntryDays = Math.max(1, parseInt(document.getElementById("book-new-plan-days").value) || 4);
+                planEntryVal = Math.max(0, parseFloat(document.getElementById("book-new-plan-value").value) || 0);
+
+                await savePlanoRecord({
+                    id: uid(),
+                    cliente_nome,
+                    total_sessoes: planEntryDays,
+                    sessoes_usadas: 0,
+                    valor_pago: planEntryVal,
+                    data_pagamento: data
+                });
+            }
 
             const record = {
                 id: editId || uid(),
@@ -1832,27 +1924,31 @@ notify pgrst, 'reload schema';</textarea>
             document.getElementById("agenda-filter-date").value = data;
             resetBookingForm();
             renderAgenda();
-            toast(editId ? "Reserva atualizada!" : `Horário reservado para ${cliente_nome} às ${hora}!`);
+            renderCaixa();
+
+            if (startNewPlan && !editId) {
+                toast(`Plano de ${planEntryDays}x (${formatBRL(planEntryVal)}) criado para ${cliente_nome}!`);
+                openSettleNewPlanFromBooking(cliente_nome, planEntryDays, planEntryVal, data);
+            } else {
+                toast(editId ? "Reserva atualizada!" : `Horário reservado para ${cliente_nome} às ${hora}!`);
+            }
         });
 
-        function editBooking(id) {
-            const a = state.agendamentos.find(item => item.id === id);
-            if (!a) return;
-            document.getElementById("book-edit-id").value = a.id;
-            document.getElementById("book-client").value = a.cliente_nome === "Cliente Balcão" ? "" : a.cliente_nome;
-            document.getElementById("book-service").value = a.servico_id;
-            document.getElementById("book-price").value = Number(a.valor).toFixed(2);
-            document.getElementById("book-date").value = a.data;
-            document.getElementById("book-time").value = a.hora;
-            document.getElementById("book-barber").value = a.barbeiro_nome;
-            document.getElementById("book-phone").value = a.telefone || "";
-            document.getElementById("book-is-plan").checked = !!a.plano_mensal;
+        function openSettleNewPlanFromBooking(clienteNome, qtdDias, valorPlano, dataAgendamento) {
+            openTransactionModal("entrada");
+            document.getElementById("tx-modal-title").textContent = `Receber Entrada do Plano (${qtdDias}x) • ${clienteNome}`;
+            document.getElementById("tx-entity").value = clienteNome;
+            document.getElementById("tx-category").value = "Plano Mensal";
+            document.getElementById("tx-plan-credits-box").classList.add("hidden");
+            document.getElementById("tx-settle-pendencia-id").value = "__PLANO_JA_CRIADO__";
+            document.getElementById("tx-desc").value = `Entrada Plano Mensal [${qtdDias}x]`;
+            document.getElementById("tx-amount").value = Number(valorPlano).toFixed(2);
+            document.getElementById("tx-date").value = dataAgendamento || getDateOffsetStr(0);
 
-            evaluateMonthlyPlanRule();
-            document.getElementById("booking-form-title").textContent = "Editando Reserva";
-            document.getElementById("btn-cancel-edit").classList.remove("hidden");
-            document.getElementById("btn-submit-booking").querySelector("span").textContent = "Salvar Alterações";
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            const splitsContainer = document.getElementById("tx-splits-list");
+            splitsContainer.innerHTML = "";
+            addPaymentSplitRow("tx-splits-list", "PIX", Number(valorPlano).toFixed(2));
+            updateTxSplitSummary();
         }
 
         function resetBookingForm() {
@@ -1860,6 +1956,11 @@ notify pgrst, 'reload schema';</textarea>
             document.getElementById("book-client").value = "";
             document.getElementById("book-phone").value = "";
             document.getElementById("book-is-plan").checked = false;
+            if (document.getElementById("book-start-new-plan")) document.getElementById("book-start-new-plan").checked = false;
+            if (document.getElementById("book-new-plan-toggle-wrapper")) document.getElementById("book-new-plan-toggle-wrapper").classList.add("hidden");
+            if (document.getElementById("book-new-plan-fields")) document.getElementById("book-new-plan-fields").classList.add("hidden");
+            if (document.getElementById("book-new-plan-days")) document.getElementById("book-new-plan-days").value = "4";
+            if (document.getElementById("book-new-plan-value")) document.getElementById("book-new-plan-value").value = "";
             document.getElementById("plan-weekend-alert").classList.add("hidden");
             document.getElementById("plan-credits-status-box").classList.add("hidden");
             document.getElementById("book-date").value = document.getElementById("agenda-filter-date").value || getDateOffsetStr(0);
@@ -1870,36 +1971,60 @@ notify pgrst, 'reload schema';</textarea>
             onBookingServiceChange();
         }
 
+        function editBooking(id) {
+            const a = state.agendamentos.find(item => item.id === id);
+            if (!a) return;
+
+            document.getElementById("book-edit-id").value = a.id;
+            document.getElementById("book-client").value = a.cliente_nome === "Cliente Balcão" ? "" : a.cliente_nome;
+            document.getElementById("book-service").value = a.servico_id;
+            document.getElementById("book-price").value = Number(a.valor).toFixed(2);
+            document.getElementById("book-date").value = a.data;
+            document.getElementById("book-time").value = a.hora;
+            document.getElementById("book-barber").value = a.barbeiro_nome || "Rosin";
+            document.getElementById("book-phone").value = a.telefone || "";
+            document.getElementById("book-is-plan").checked = !!a.plano_mensal;
+
+            document.getElementById("booking-form-title").textContent = "Editar Reserva";
+            document.getElementById("btn-cancel-edit").classList.remove("hidden");
+            document.getElementById("btn-submit-booking").querySelector("span").textContent = "Salvar Alterações";
+            evaluateMonthlyPlanRule();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
         async function cancelBooking(id) {
             const a = state.agendamentos.find(item => item.id === id);
             if (!a) return;
             a.status = "cancelado";
             await dbUpsert("rosin_agendamentos", a);
             renderAgenda();
-            toast("Agendamento cancelado.", "warn");
+            toast("Horário marcado como cancelado.", "warn");
         }
 
-        // REGRA 1: Permitir exclusão de agendamento SOMENTE depois de ter excluído a entrada no financeiro
         function askDeleteBooking(id) {
-            const linkedTx = state.caixa.filter(c => c.agendamento_id === id);
+            const booking = state.agendamentos.find(a => a.id === id);
+            if (!booking) return;
+
+            // Regra de bloqueio: só permite excluir se não houver entrada vinculada no financeiro
+            const linkedTx = state.caixa.filter(t => t.agendamento_id === id);
             if (linkedTx.length > 0) {
                 openInfoAlertModal(
                     "Exclusão Bloqueada",
-                    "Este agendamento já possui lançamento financeiro registrado no Caixa. Para manter o caixa correto, exclua primeiro a entrada correspondente na aba Caixa e depois remova o agendamento."
+                    `Este agendamento de "${booking.cliente_nome}" já possui ${linkedTx.length} lançamento(s) registrado(s) no Caixa. Exclua primeiro a entrada correspondente na aba Caixa para depois excluir o agendamento.`
                 );
                 return;
             }
 
-            const bk = state.agendamentos.find(a => a.id === id);
-            openConfirmModal("Excluir Agendamento", "Deseja apagar este registro da agenda?", async () => {
-                // Se o agendamento concluiu consumindo 1 uso de plano mensal e o financeiro já foi removido, devolve o crédito
-                if (bk && bk.plano_consumido_id) {
-                    const pl = state.planos.find(p => p.id === bk.plano_consumido_id);
-                    if (pl && pl.sessoes_usadas > 0) {
-                        pl.sessoes_usadas -= 1;
-                        await savePlanoRecord(pl);
+            openConfirmModal("Excluir Agendamento", `Deseja remover o agendamento de "${booking.cliente_nome}" da agenda?`, async () => {
+                // Se o agendamento havia consumido 1 sessão de plano mensal, devolve o crédito
+                if (booking.status === "concluido" && booking.plano_mensal && !isFridayOrSaturday(booking.data)) {
+                    const plan = findActiveClientPlan(booking.cliente_nome);
+                    if (plan && plan.sessoes_usadas > 0) {
+                        plan.sessoes_usadas = Math.max(0, plan.sessoes_usadas - 1);
+                        await savePlanoRecord(plan);
                     }
                 }
+
                 state.agendamentos = state.agendamentos.filter(a => a.id !== id);
                 await dbDelete("rosin_agendamentos", id);
                 renderAgenda();
@@ -1908,30 +2033,27 @@ notify pgrst, 'reload schema';</textarea>
             });
         }
 
-        // --- MODAL DE CONCLUSÃO -> ENTRADA NO CAIXA (DATA + HORA + MULTI + PARCIAL + PLANO) ---
+        // --- CONDIÇÕES DE PAGAMENTO MÚLTIPLAS / PARCIAIS (HELPERS) ---
         function addPaymentSplitRow(containerId, defaultMethod = "PIX", defaultAmount = "") {
             const container = document.getElementById(containerId);
             if (!container) return;
-
-            const onInputHandler = containerId === "comp-splits-list"
-                ? "updateCompleteSplitSummary()"
-                : "updateTxSplitSummary()";
-
             const row = document.createElement("div");
-            row.className = "flex items-center gap-2 split-row";
+            row.className = "flex items-center gap-2";
+            const onInputHandler = containerId === "comp-splits-list" ? "updateCompleteSplitSummary()" : "updateTxSplitSummary()";
+
             row.innerHTML = `
-                <select class="split-method flex-1 bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-bronze-500">
+                <select class="split-method flex-1 bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-bronze-500">
                     <option value="PIX" ${defaultMethod === "PIX" ? "selected" : ""}>PIX</option>
                     <option value="Dinheiro" ${defaultMethod === "Dinheiro" ? "selected" : ""}>Dinheiro</option>
                     <option value="Cartão Débito" ${defaultMethod === "Cartão Débito" ? "selected" : ""}>Cartão Débito</option>
                     <option value="Cartão Crédito" ${defaultMethod === "Cartão Crédito" ? "selected" : ""}>Cartão Crédito</option>
-                    <option value="Transferência" ${defaultMethod === "Transferência" ? "selected" : ""}>Transferência / Boleto</option>
+                    <option value="Transferência / Boleto" ${defaultMethod === "Transferência / Boleto" ? "selected" : ""}>Transferência / Boleto</option>
                 </select>
-                <div class="relative w-32">
+                <div class="relative w-28 shrink-0">
                     <span class="text-[11px] text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">R$</span>
-                    <input type="number" step="0.01" min="0" value="${defaultAmount}" placeholder="0,00" oninput="${onInputHandler}" class="split-amount w-full bg-obsidian-950 border border-obsidian-800 rounded-xl pl-7 pr-2.5 py-2 text-xs font-bold text-white text-right focus:outline-none focus:border-bronze-500">
+                    <input type="number" step="0.01" min="0" value="${defaultAmount}" placeholder="0,00" oninput="${onInputHandler}" class="split-amount w-full bg-obsidian-950 border border-obsidian-800 rounded-xl pl-7 pr-2.5 py-2 text-xs font-bold text-emerald-400 text-right focus:outline-none focus:border-bronze-500">
                 </div>
-                <button type="button" onclick="removePaymentSplitRow(this, '${containerId}')" title="Remover condição" class="p-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-obsidian-800 transition-colors">
+                <button type="button" onclick="removePaymentSplitRow(this, '${containerId}')" title="Remover condição" class="p-2 rounded-xl bg-obsidian-950 hover:bg-rose-500/20 border border-obsidian-800 text-zinc-500 hover:text-rose-400 transition-colors shrink-0">
                     <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 </button>
             `;
@@ -1942,11 +2064,11 @@ notify pgrst, 'reload schema';</textarea>
         function removePaymentSplitRow(btn, containerId) {
             const container = document.getElementById(containerId);
             if (!container) return;
-            if (container.querySelectorAll(".split-row").length <= 1) {
-                const inp = container.querySelector(".split-amount");
-                if (inp) inp.value = "0.00";
+            if (container.children.length <= 1) {
+                const amtInput = container.querySelector(".split-amount");
+                if (amtInput) amtInput.value = "0.00";
             } else {
-                btn.closest(".split-row").remove();
+                btn.parentElement.remove();
             }
             if (containerId === "comp-splits-list") updateCompleteSplitSummary();
             else updateTxSplitSummary();
@@ -1955,57 +2077,132 @@ notify pgrst, 'reload schema';</textarea>
         function readPaymentSplits(containerId) {
             const container = document.getElementById(containerId);
             if (!container) return [];
-            const rows = Array.from(container.querySelectorAll(".split-row"));
+            const rows = Array.from(container.children);
             return rows.map(r => ({
-                method: r.querySelector(".split-method").value,
-                amount: Math.max(0, parseFloat(r.querySelector(".split-amount").value) || 0)
-            })).filter(item => item.amount > 0);
+                method: r.querySelector(".split-method")?.value || "PIX",
+                amount: Math.max(0, parseFloat(r.querySelector(".split-amount")?.value) || 0)
+            })).filter(s => s.amount > 0);
         }
 
         function updateCompleteSplitSummary() {
-            const total = Math.max(0, parseFloat(document.getElementById("comp-price").value) || 0);
+            const total = Math.max(0, parseFloat(document.getElementById("comp-price")?.value) || 0);
             const splits = readPaymentSplits("comp-splits-list");
             const paidNow = splits.reduce((acc, s) => acc + s.amount, 0);
             const remaining = Math.max(0, total - paidNow);
 
-            document.getElementById("comp-paid-now").textContent = paidNow.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+            document.getElementById("comp-paid-now").textContent = formatBRL(paidNow);
             const remEl = document.getElementById("comp-remaining");
-            remEl.textContent = remaining.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+            remEl.textContent = formatBRL(remaining);
+            remEl.className = remaining > 0.009 ? "text-amber-400 font-bold" : "text-zinc-400";
 
             const dueBox = document.getElementById("comp-due-date-box");
-            if (remaining > 0.009) {
-                remEl.className = "text-amber-400 font-extrabold";
-                dueBox.classList.remove("hidden");
+            if (remaining > 0.009) dueBox.classList.remove("hidden");
+            else dueBox.classList.add("hidden");
+        }
+
+        function onTxTotalAmountInput() {
+            const container = document.getElementById("tx-splits-list");
+            const totalVal = document.getElementById("tx-amount").value;
+            if (container && container.children.length === 1) {
+                const firstAmt = container.querySelector(".split-amount");
+                if (firstAmt) firstAmt.value = totalVal;
+            }
+            updateTxSplitSummary();
+        }
+
+        function updateTxSplitSummary() {
+            const total = Math.max(0, parseFloat(document.getElementById("tx-amount")?.value) || 0);
+            const splits = readPaymentSplits("tx-splits-list");
+            const paidNow = splits.reduce((acc, s) => acc + s.amount, 0);
+            const remaining = Math.max(0, total - paidNow);
+
+            document.getElementById("tx-paid-now").textContent = formatBRL(paidNow);
+            const remEl = document.getElementById("tx-remaining");
+            remEl.textContent = formatBRL(remaining);
+            remEl.className = remaining > 0.009 ? "text-amber-400 font-bold" : "text-zinc-400";
+
+            const dueBox = document.getElementById("tx-due-date-box");
+            if (remaining > 0.009) dueBox.classList.remove("hidden");
+            else dueBox.classList.add("hidden");
+        }
+
+        function onTxCategoryChange() {
+            const tipo = document.getElementById("tx-type")?.value;
+            const cat = document.getElementById("tx-category")?.value;
+            const settleId = document.getElementById("tx-settle-pendencia-id")?.value;
+            const planBox = document.getElementById("tx-plan-credits-box");
+            if (!planBox) return;
+            if (tipo === "entrada" && cat === "Plano Mensal" && !settleId) {
+                planBox.classList.remove("hidden");
             } else {
-                remEl.className = "text-zinc-400";
-                dueBox.classList.add("hidden");
+                planBox.classList.add("hidden");
             }
         }
 
-        function openCompleteModal(id) {
-            const a = state.agendamentos.find(item => item.id === id);
+        // --- MODAL DE RECEBIMENTO DO CLIENTE (CONCLUIR ATENDIMENTO) ---
+        async function completePlanSessionDirect(bookingId) {
+            const a = state.agendamentos.find(item => item.id === bookingId);
             if (!a) return;
+
+            const payDate = a.data || getDateOffsetStr(0);
+            const payTime = getCurrentTimeStr();
+
+            a.status = "concluido";
+            a.valor = 0;
+            await dbUpsert("rosin_agendamentos", a);
+
+            let planConsumedMsg = "";
+            const plan = findActiveClientPlan(a.cliente_nome);
+            if (plan && (plan.total_sessoes - plan.sessoes_usadas) > 0) {
+                plan.sessoes_usadas += 1;
+                await savePlanoRecord(plan);
+                const rem = Math.max(0, plan.total_sessoes - plan.sessoes_usadas);
+                planConsumedMsg = ` • Plano: restam ${rem} de ${plan.total_sessoes}x`;
+            }
+
+            const txRecord = {
+                id: uid(),
+                tipo: "entrada",
+                descricao: `${a.servico_nome} - ${a.cliente_nome} (Atendimento Plano)`,
+                categoria: "Plano Mensal",
+                valor: 0,
+                forma_pagamento: `Plano Mensal • ${payTime}`,
+                data: payDate,
+                agendamento_id: a.id
+            };
+            state.caixa.unshift(txRecord);
+            await dbUpsert("rosin_caixa", txRecord);
+
+            renderAgenda();
+            renderCaixa();
+            toast(`Cliente atendido (${formatDateBR(payDate)} às ${payTime})${planConsumedMsg}!`);
+        }
+
+        function openCompleteModal(bookingId) {
+            const a = state.agendamentos.find(item => item.id === bookingId);
+            if (!a) return;
+
             document.getElementById("comp-id").value = a.id;
             document.getElementById("comp-client").textContent = a.cliente_nome;
             document.getElementById("comp-service").textContent = a.servico_nome;
             document.getElementById("comp-price").value = Number(a.valor).toFixed(2);
-            document.getElementById("comp-pay-date").value = getDateOffsetStr(0);
+            document.getElementById("comp-pay-date").value = a.data || getDateOffsetStr(0);
             document.getElementById("comp-pay-time").value = getCurrentTimeStr();
             document.getElementById("comp-due-date").value = getDateOffsetStr(7);
 
-            const planRow = document.getElementById("comp-plan-info-row");
-            const planText = document.getElementById("comp-plan-info-text");
+            const planInfoRow = document.getElementById("comp-plan-info-row");
+            const planInfoText = document.getElementById("comp-plan-info-text");
             if (a.plano_mensal && !isFridayOrSaturday(a.data)) {
-                const pl = findActiveClientPlan(a.cliente_nome);
-                if (pl && (pl.total_sessoes - pl.sessoes_usadas) > 0) {
-                    const remAfter = (pl.total_sessoes - pl.sessoes_usadas) - 1;
-                    planRow.classList.remove("hidden");
-                    planText.textContent = `Descontará 1 uso (restarão ${remAfter} de ${pl.total_sessoes}x)`;
+                const plan = findActiveClientPlan(a.cliente_nome);
+                if (plan && (plan.total_sessoes - plan.sessoes_usadas) > 0) {
+                    const remAfter = Math.max(0, (plan.total_sessoes - plan.sessoes_usadas) - 1);
+                    planInfoRow.classList.remove("hidden");
+                    planInfoText.textContent = `Desconta +1 dia (restarão ${remAfter} de ${plan.total_sessoes}x)`;
                 } else {
-                    planRow.classList.add("hidden");
+                    planInfoRow.classList.add("hidden");
                 }
             } else {
-                planRow.classList.add("hidden");
+                planInfoRow.classList.add("hidden");
             }
 
             const splitsContainer = document.getElementById("comp-splits-list");
@@ -2027,74 +2224,74 @@ notify pgrst, 'reload schema';</textarea>
         document.getElementById("form-complete").addEventListener("submit", async function(e) {
             e.preventDefault();
             const id = document.getElementById("comp-id").value;
-            const valorTotal = Math.max(0, parseFloat(document.getElementById("comp-price").value) || 0);
+            const totalServiceVal = Math.max(0, parseFloat(document.getElementById("comp-price").value) || 0);
             const payDate = document.getElementById("comp-pay-date").value || getDateOffsetStr(0);
             const payTime = document.getElementById("comp-pay-time").value || getCurrentTimeStr();
-            const splits = readPaymentSplits("comp-splits-list");
-            const totalPagoAgora = splits.reduce((acc, s) => acc + s.amount, 0);
-            const restanteAberto = Math.max(0, valorTotal - totalPagoAgora);
             const dueDate = document.getElementById("comp-due-date").value || getDateOffsetStr(7);
 
             const a = state.agendamentos.find(item => item.id === id);
             if (!a) return;
 
-            // Desconta 1 sessão se for Plano Mensal (Segunda a Quinta)
-            let planUsageNote = "";
+            const splits = readPaymentSplits("comp-splits-list");
+            const totalPaidNow = splits.reduce((acc, s) => acc + s.amount, 0);
+            const remainingOpen = Math.max(0, totalServiceVal - totalPaidNow);
+
+            a.status = "concluido";
+            a.valor = totalServiceVal;
+            await dbUpsert("rosin_agendamentos", a);
+
+            // Desconta 1 dia do Plano Mensal se aplicável (Seg a Qui)
+            let planConsumedMsg = "";
             if (a.plano_mensal && !isFridayOrSaturday(a.data)) {
-                const pl = findActiveClientPlan(a.cliente_nome);
-                if (pl && (pl.total_sessoes - pl.sessoes_usadas) > 0) {
-                    pl.sessoes_usadas += 1;
-                    a.plano_consumido_id = pl.id;
-                    await savePlanoRecord(pl);
-                    const rem = pl.total_sessoes - pl.sessoes_usadas;
-                    planUsageNote = ` [Plano: ${pl.sessoes_usadas}/${pl.total_sessoes}x • Restam ${rem}]`;
+                const plan = findActiveClientPlan(a.cliente_nome);
+                if (plan && (plan.total_sessoes - plan.sessoes_usadas) > 0) {
+                    plan.sessoes_usadas += 1;
+                    await savePlanoRecord(plan);
+                    const rem = Math.max(0, plan.total_sessoes - plan.sessoes_usadas);
+                    planConsumedMsg = ` • Plano: restam ${rem} de ${plan.total_sessoes}x`;
                 }
             }
 
-            a.status = "concluido";
-            a.valor = valorTotal;
-            await dbUpsert("rosin_agendamentos", a);
-
-            if (splits.length === 0 && valorTotal === 0) {
-                const newTx = {
-                    id: uid(),
-                    tipo: "entrada",
-                    descricao: `${a.servico_nome} — ${a.cliente_nome}${planUsageNote}`,
-                    categoria: a.plano_mensal ? "Plano Mensal" : "Serviço",
-                    valor: 0,
-                    forma_pagamento: `Plano / Cortesia • ${payTime}`,
-                    data: payDate,
-                    agendamento_id: a.id
-                };
-                state.caixa.unshift(newTx);
-                await dbUpsert("rosin_caixa", newTx);
-            } else {
+            if (splits.length > 0) {
                 for (const sp of splits) {
-                    const isParcial = restanteAberto > 0.009 || splits.length > 1;
-                    const newTx = {
+                    const isParcial = remainingOpen > 0.009 || splits.length > 1;
+                    const txRecord = {
                         id: uid(),
                         tipo: "entrada",
-                        descricao: `${a.servico_nome} — ${a.cliente_nome}${isParcial ? " (Parc.)" : ""}${planUsageNote}`,
-                        categoria: a.plano_mensal ? "Plano Mensal" : "Serviço",
+                        descricao: `${a.servico_nome} - ${a.cliente_nome}${isParcial ? " (Parcial)" : ""}`,
+                        categoria: a.plano_mensal && totalServiceVal === 0 ? "Plano Mensal" : "Serviço",
                         valor: sp.amount,
                         forma_pagamento: `${sp.method} • ${payTime}`,
                         data: payDate,
                         agendamento_id: a.id
                     };
-                    state.caixa.unshift(newTx);
-                    await dbUpsert("rosin_caixa", newTx);
+                    state.caixa.unshift(txRecord);
+                    await dbUpsert("rosin_caixa", txRecord);
                 }
+            } else {
+                const txRecord = {
+                    id: uid(),
+                    tipo: "entrada",
+                    descricao: `${a.servico_nome} - ${a.cliente_nome}${remainingOpen > 0.009 ? " (Em Aberto)" : ""}`,
+                    categoria: a.plano_mensal ? "Plano Mensal" : "Serviço",
+                    valor: 0,
+                    forma_pagamento: `${remainingOpen > 0.009 ? "A Receber" : "Plano Mensal"} • ${payTime}`,
+                    data: payDate,
+                    agendamento_id: a.id
+                };
+                state.caixa.unshift(txRecord);
+                await dbUpsert("rosin_caixa", txRecord);
             }
 
-            if (restanteAberto > 0.009) {
+            if (remainingOpen > 0.009) {
                 await savePendenciaRecord({
                     id: uid(),
                     tipo: "receber",
                     pessoa: a.cliente_nome,
-                    descricao: a.servico_nome,
-                    valor_total: valorTotal,
-                    valor_pago: totalPagoAgora,
-                    valor_restante: restanteAberto,
+                    descricao: `${a.servico_nome} (${formatDateBR(a.data)})`,
+                    valor_total: totalServiceVal,
+                    valor_pago: totalPaidNow,
+                    valor_restante: remainingOpen,
                     vencimento: dueDate,
                     status: "aberto"
                 });
@@ -2104,15 +2301,15 @@ notify pgrst, 'reload schema';</textarea>
             renderAgenda();
             renderCaixa();
 
-            if (restanteAberto > 0.009) {
-                toast(`Recebido ${totalPagoAgora.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} às ${payTime} • Restante em Clientes em Aberto!`, "warn");
+            if (remainingOpen > 0.009) {
+                toast(`Concluído! ${formatBRL(totalPaidNow)} no caixa e ${formatBRL(remainingOpen)} em Clientes em Aberto.`, "warn");
             } else {
-                toast(`Concluído às ${payTime}!${planUsageNote ? " 1 dia descontado do plano." : ""}`);
+                toast(`Atendimento concluído (${formatDateBR(payDate)} às ${payTime})${planConsumedMsg}!`);
             }
         });
 
         // =====================================================================
-        // MÓDULO 2: CONTROLE DE ENTRADAS, SAÍDAS, PLANOS, EM ABERTO E A PAGAR
+        // MÓDULO 2: CAIXA, PLANOS ATIVOS & RELATÓRIOS EM ABERTO
         // =====================================================================
         function setCaixaPeriod(period) {
             caixaPeriod = period;
@@ -2129,17 +2326,13 @@ notify pgrst, 'reload schema';</textarea>
             caixaType = type;
             document.querySelectorAll(".ctype-btn").forEach(btn => {
                 const active = btn.dataset.ctype === type;
-                const t = btn.dataset.ctype;
-                let baseColor = "text-zinc-300 border-obsidian-800";
-                if (t === "entrada") baseColor = "text-emerald-400 border-obsidian-800";
-                if (t === "saida") baseColor = "text-rose-400 border-obsidian-800";
-                if (t === "planos_ativos") baseColor = "text-sky-400 border-sky-500/30";
-                if (t === "clientes_aberto") baseColor = "text-amber-400 border-amber-500/30";
-                if (t === "contas_pagar") baseColor = "text-orange-400 border-orange-500/30";
-
-                btn.className = active
-                    ? "ctype-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-obsidian-800 text-white border border-bronze-500/40 transition-colors flex items-center gap-1.5"
-                    : `ctype-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-obsidian-950 ${baseColor} border transition-colors flex items-center gap-1.5`;
+                if (active) {
+                    btn.className = "ctype-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-obsidian-800 text-white border border-bronze-500/50 transition-colors flex items-center gap-1.5";
+                } else {
+                    const t = btn.dataset.ctype;
+                    const color = t === "entrada" ? "text-emerald-400" : t === "saida" ? "text-rose-400" : t === "planos_ativos" ? "text-sky-400 border-sky-500/30" : t === "clientes_aberto" ? "text-amber-400 border-amber-500/30" : t === "contas_pagar" ? "text-orange-400 border-orange-500/30" : "text-zinc-400";
+                    btn.className = `ctype-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-obsidian-950 ${color} border border-obsidian-800 transition-colors flex items-center gap-1.5`;
+                }
             });
             renderCaixa();
         }
@@ -2148,225 +2341,240 @@ notify pgrst, 'reload schema';</textarea>
             const today = getDateOffsetStr(0);
             if (caixaPeriod === "all") return list;
             if (caixaPeriod === "today") return list.filter(t => t.data === today);
+
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+
             if (caixaPeriod === "week") {
-                const sevenDaysAgo = getDateOffsetStr(-7);
-                return list.filter(t => t.data >= sevenDaysAgo && t.data <= today);
+                const start = new Date(now);
+                start.setDate(now.getDate() - 7);
+                return list.filter(t => {
+                    const [y, m, d] = t.data.split("-").map(Number);
+                    const dt = new Date(y, m - 1, d);
+                    return dt >= start && dt <= now;
+                });
             }
+
             if (caixaPeriod === "month") {
-                const monthPrefix = today.substring(0, 7);
-                return list.filter(t => t.data.startsWith(monthPrefix));
+                const ym = today.substring(0, 7);
+                return list.filter(t => t.data.startsWith(ym));
             }
             return list;
         }
 
         function renderCaixa() {
-            const periodTxs = filterCaixaByPeriod(state.caixa);
-            const entradas = periodTxs.filter(t => t.tipo === "entrada");
-            const saidas = periodTxs.filter(t => t.tipo === "saida");
+            const periodList = filterCaixaByPeriod(state.caixa);
+            const entradas = periodList.filter(t => t.tipo === "entrada");
+            const saidas = periodList.filter(t => t.tipo === "saida");
 
-            const totalIn = entradas.reduce((s, t) => s + Number(t.valor), 0);
-            const totalOut = saidas.reduce((s, t) => s + Number(t.valor), 0);
-            const saldo = totalIn - totalOut;
+            const sumIn = entradas.reduce((acc, t) => acc + Number(t.valor), 0);
+            const sumOut = saidas.reduce((acc, t) => acc + Number(t.valor), 0);
+            const saldo = sumIn - sumOut;
 
-            const periodBookings = filterCaixaByPeriod(state.agendamentos).filter(a => a.status === "concluido");
-            const ticketMedio = entradas.length > 0 ? totalIn / entradas.length : 0;
+            const servicosConcluidos = entradas.filter(t => t.categoria === "Serviço" || t.categoria === "Plano Mensal");
+            const ticket = servicosConcluidos.length > 0 ? sumIn / servicosConcluidos.length : 0;
 
-            document.getElementById("kpi-entradas").textContent = formatBRL(totalIn);
+            document.getElementById("kpi-entradas").textContent = formatBRL(sumIn);
             document.getElementById("kpi-entradas-sub").textContent = `${entradas.length} lançamento(s)`;
 
-            document.getElementById("kpi-saidas").textContent = formatBRL(totalOut);
+            document.getElementById("kpi-saidas").textContent = formatBRL(sumOut);
             document.getElementById("kpi-saidas-sub").textContent = `${saidas.length} despesa(s)`;
 
             const saldoEl = document.getElementById("kpi-saldo");
             saldoEl.textContent = formatBRL(saldo);
             saldoEl.className = `text-lg sm:text-2xl font-bold value-sensitive ${saldo >= 0 ? "text-white" : "text-rose-400"}`;
 
-            const labels = { today: "Caixa de hoje", week: "Últimos 7 dias", month: "Neste mês", all: "Todo o histórico" };
-            document.getElementById("kpi-periodo-desc").textContent = labels[caixaPeriod];
+            const periodLabels = { today: "Caixa de hoje", week: "Últimos 7 dias", month: "Neste mês", all: "Todo o histórico" };
+            document.getElementById("kpi-periodo-desc").textContent = periodLabels[caixaPeriod];
 
-            document.getElementById("kpi-atendimentos").textContent = periodBookings.length;
-            document.getElementById("kpi-ticket-sub").textContent = `Ticket médio: ${formatBRL(ticketMedio)}`;
+            document.getElementById("kpi-atendimentos").textContent = servicosConcluidos.length;
+            document.getElementById("kpi-ticket-sub").textContent = `Ticket médio: ${formatBRL(ticket)}`;
 
-            const abertosReceber = state.pendencias.filter(p => p.tipo === "receber" && p.status !== "quitado" && p.valor_restante > 0.009);
-            const abertosPagar = state.pendencias.filter(p => p.tipo === "pagar" && p.status !== "quitado" && p.valor_restante > 0.009);
-            const planosAtivosCount = state.planos.filter(p => (p.total_sessoes - p.sessoes_usadas) > 0).length;
-
-            document.getElementById("badge-clientes-aberto").textContent = abertosReceber.length;
-            document.getElementById("badge-contas-pagar").textContent = abertosPagar.length;
-            document.getElementById("badge-planos-ativos").textContent = planosAtivosCount;
+            const clientesAbertos = state.pendencias.filter(p => p.tipo === "receber" && p.status === "aberto");
+            const contasPagar = state.pendencias.filter(p => p.tipo === "pagar" && p.status === "aberto");
+            document.getElementById("badge-clientes-aberto").textContent = clientesAbertos.length;
+            document.getElementById("badge-contas-pagar").textContent = contasPagar.length;
+            document.getElementById("badge-planos-ativos").textContent = state.planos.length;
 
             const bannerEl = document.getElementById("caixa-report-banner");
             const listEl = document.getElementById("caixa-list");
+            const todayStr = getDateOffsetStr(0);
 
-            // MODO RELATÓRIO: PLANOS MENSAIS ATIVOS E SALDO DE DIAS
+            // RELATÓRIO: PLANOS MENSAIS ATIVOS E SALDO DE DIAS
             if (caixaType === "planos_ativos") {
                 bannerEl.classList.remove("hidden");
-                document.getElementById("report-banner-title").textContent = "Controle de Planos Mensais (Dias Utilizados x Dias Restantes)";
-                document.getElementById("report-banner-sub").textContent = "Cada atendimento de Segunda a Quinta desconta 1 uso do saldo do cliente";
-                document.getElementById("report-banner-right-label").textContent = "Planos com Saldo";
+                const totalDiasRestantes = state.planos.reduce((acc, p) => acc + Math.max(0, p.total_sessoes - p.sessoes_usadas), 0);
+                document.getElementById("report-banner-title").textContent = "Controle de Planos Mensais (Dias Contratados x Utilizados)";
+                document.getElementById("report-banner-sub").textContent = `${state.planos.length} plano(s) registrado(s) • Válidos de Segunda a Quinta`;
+                document.getElementById("report-banner-right-label").textContent = "Dias Restantes Totais";
                 const totEl = document.getElementById("report-banner-total");
-                totEl.textContent = `${planosAtivosCount} ativo(s)`;
+                totEl.textContent = `${totalDiasRestantes} dia(s)`;
                 totEl.className = "text-lg font-extrabold text-sky-400";
 
                 if (state.planos.length === 0) {
-                    listEl.innerHTML = `
-                        <div class="bg-obsidian-900/60 border border-dashed border-obsidian-800 rounded-2xl p-8 text-center">
-                            <p class="text-sm font-medium text-zinc-400">Nenhum plano mensal cadastrado ainda.</p>
-                            <p class="text-xs text-zinc-500 mt-1">Toque em <strong>+ Nova Entrada</strong>, selecione a categoria <strong>Recebimento Plano Mensal</strong> e informe o cliente e quantas vezes (x) o plano dá direito.</p>
-                        </div>
-                    `;
+                    listEl.innerHTML = `<div class="bg-obsidian-900/60 border border-dashed border-obsidian-800 rounded-2xl p-8 text-center text-xs text-zinc-400">Nenhum plano mensal registrado ainda.</div>`;
                     return;
                 }
 
-                listEl.innerHTML = state.planos.map(pl => {
-                    const restantes = Math.max(0, pl.total_sessoes - pl.sessoes_usadas);
-                    const isActive = restantes > 0;
+                listEl.innerHTML = state.planos.map(p => {
+                    const restantes = Math.max(0, p.total_sessoes - p.sessoes_usadas);
+                    const isEsgotado = restantes === 0;
                     return `
-                        <div class="bg-obsidian-900 border ${isActive ? "border-sky-500/35" : "border-obsidian-800 opacity-70"} rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="bg-obsidian-900 border ${isEsgotado ? "border-obsidian-800 opacity-75" : "border-sky-500/35"} rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div class="space-y-1">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-sm font-bold text-white">${pl.cliente_nome}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive ? "bg-sky-500/15 text-sky-300 border border-sky-500/30" : "bg-zinc-800 text-zinc-400"}">
-                                        ${isActive ? `Faltam ${restantes} de ${pl.total_sessoes}x` : "Plano Concluído (0 restantes)"}
+                                    <span class="text-sm font-bold text-white">${p.cliente_nome}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isEsgotado ? "bg-rose-500/20 text-rose-300" : "bg-sky-500/20 text-sky-300"}">
+                                        ${isEsgotado ? "Plano Concluído (0 restantes)" : `Restam ${restantes} de ${p.total_sessoes}x`}
                                     </span>
                                 </div>
-                                <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-400">
-                                    <span>Contratado: <strong class="text-zinc-200">${pl.total_sessoes}x</strong></span>
-                                    <span>• Já usados: <strong class="text-bronze-400">${pl.sessoes_usadas}x</strong></span>
-                                    <span>• Pago em: ${formatDateBR(pl.data_pagamento)}</span>
-                                </div>
+                                <p class="text-xs text-zinc-400">Contratado em ${formatDateBR(p.data_pagamento)} • Usados: <strong class="text-zinc-200">${p.sessoes_usadas}</strong> • Faltam: <strong class="text-sky-300">${restantes}</strong></p>
                             </div>
-
-                            <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-obsidian-800">
-                                <div class="text-left sm:text-right">
-                                    <span class="text-[10px] text-zinc-500 block">Dias a Utilizar</span>
-                                    <strong class="text-base font-extrabold ${isActive ? "text-sky-400" : "text-zinc-500"}">${restantes} dia(s)</strong>
-                                </div>
-                                <button type="button" onclick="askDeletePlano('${pl.id}')" title="Remover controle do plano" class="p-2 rounded-xl bg-obsidian-950 hover:bg-rose-500/20 border border-obsidian-800 text-zinc-400 hover:text-rose-400">
+                            <div class="flex items-center justify-end gap-2">
+                                <span class="text-xs font-semibold text-emerald-400">${formatBRL(p.valor_pago)}</span>
+                                <button type="button" onclick="askDeletePlano('${p.id}')" title="Excluir plano" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-obsidian-800 transition-colors">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>
                             </div>
                         </div>
                     `;
                 }).join("");
-
                 lucide.createIcons({ nodes: [listEl] });
                 return;
             }
 
-            // MODO RELATÓRIO: CLIENTES EM ABERTO OU CONTAS A PAGAR
-            if (caixaType === "clientes_aberto" || caixaType === "contas_pagar") {
-                const isReceber = caixaType === "clientes_aberto";
-                const items = isReceber ? abertosReceber : abertosPagar;
-                const totalPendente = items.reduce((s, p) => s + Number(p.valor_restante), 0);
-
+            // RELATÓRIO: CLIENTES EM ABERTO (A RECEBER)
+            if (caixaType === "clientes_aberto") {
+                const totalReceber = clientesAbertos.reduce((acc, p) => acc + Number(p.valor_restante), 0);
                 bannerEl.classList.remove("hidden");
-                document.getElementById("report-banner-title").textContent = isReceber
-                    ? "Relatório de Clientes em Aberto (A Receber)"
-                    : "Relatório de Contas a Pagar (Fornecedores / Despesas)";
-                document.getElementById("report-banner-sub").textContent = `${items.length} pendência(s) em aberto`;
-                document.getElementById("report-banner-right-label").textContent = "Total Pendente";
+                document.getElementById("report-banner-title").textContent = "Relatório de Clientes em Aberto (A Receber)";
+                document.getElementById("report-banner-sub").textContent = `${clientesAbertos.length} cliente(s) com saldo pendente`;
+                document.getElementById("report-banner-right-label").textContent = "Total em Aberto";
                 const totEl = document.getElementById("report-banner-total");
-                totEl.textContent = formatBRL(totalPendente);
-                totEl.className = `text-lg font-extrabold ${isReceber ? "text-amber-400" : "text-orange-400"}`;
+                totEl.textContent = formatBRL(totalReceber);
+                totEl.className = "text-lg font-extrabold text-amber-400";
 
-                if (items.length === 0) {
-                    listEl.innerHTML = `
-                        <div class="bg-obsidian-900/60 border border-dashed border-obsidian-800 rounded-2xl p-8 text-center">
-                            <p class="text-sm font-medium text-zinc-400">${isReceber ? "Nenhum cliente com saldo em aberto!" : "Nenhuma conta a pagar pendente!"}</p>
-                        </div>
-                    `;
+                if (clientesAbertos.length === 0) {
+                    listEl.innerHTML = `<div class="bg-obsidian-900/60 border border-dashed border-obsidian-800 rounded-2xl p-8 text-center text-xs text-zinc-400">Nenhum cliente com saldo em aberto no momento.</div>`;
                     return;
                 }
 
-                const todayStr = getDateOffsetStr(0);
-                listEl.innerHTML = items.sort((a, b) => (a.vencimento || "").localeCompare(b.vencimento || "")).map(p => {
+                listEl.innerHTML = clientesAbertos.map(p => {
                     const isOverdue = p.vencimento && p.vencimento < todayStr;
                     return `
-                        <div class="bg-obsidian-900 border ${isOverdue ? "border-rose-500/40" : "border-obsidian-800"} rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="bg-obsidian-900 border ${isOverdue ? "border-rose-500/40" : "border-amber-500/30"} rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div class="space-y-1">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="text-sm font-bold text-white">${p.pessoa}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isReceber ? "bg-amber-500/15 text-amber-300 border border-amber-500/30" : "bg-orange-500/15 text-orange-300 border border-orange-500/30"}">
-                                        ${isReceber ? "A Receber" : "A Pagar"}
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isOverdue ? "bg-rose-500/20 text-rose-300" : "bg-amber-500/15 text-amber-300"}">
+                                        ${p.vencimento ? (isOverdue ? `Vencido em ${formatDateBR(p.vencimento)}` : `Previsão: ${formatDateBR(p.vencimento)}`) : "Em aberto"}
                                     </span>
-                                    ${isOverdue ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">Vencido</span>` : ""}
                                 </div>
-                                <p class="text-xs text-zinc-300">${p.descricao}</p>
-                                <div class="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
-                                    <span>Vencimento: <strong class="text-zinc-200">${p.vencimento ? formatDateBR(p.vencimento) : "Sem data"}</strong></span>
-                                    ${p.valor_pago > 0 ? `<span>Já pago: <strong class="text-emerald-400">${formatBRL(p.valor_pago)}</strong></span>` : ""}
-                                </div>
+                                <p class="text-xs text-zinc-400">${p.descricao} • Total: ${formatBRL(p.valor_total)} | Pago: ${formatBRL(p.valor_pago)}</p>
                             </div>
-
-                            <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-obsidian-800">
-                                <div class="text-left sm:text-right">
+                            <div class="flex items-center justify-end gap-2.5 shrink-0">
+                                <div class="text-right">
                                     <span class="text-[10px] text-zinc-500 block">Restante</span>
-                                    <strong class="text-base font-extrabold ${isReceber ? "text-amber-400" : "text-orange-400"}">${formatBRL(p.valor_restante)}</strong>
+                                    <strong class="text-sm font-extrabold text-amber-400">${formatBRL(p.valor_restante)}</strong>
                                 </div>
-                                <button type="button" onclick="openSettlePendenciaModal('${p.id}')" class="px-3.5 py-2 rounded-xl ${isReceber ? "bg-emerald-500 hover:bg-emerald-400 text-obsidian-950" : "bg-bronze-500 hover:bg-bronze-400 text-obsidian-950"} text-xs font-bold transition-colors flex items-center gap-1.5">
-                                    <i data-lucide="check-circle" class="w-4 h-4"></i>
-                                    <span>${isReceber ? "Receber" : "Pagar"}</span>
+                                <button type="button" onclick="openSettlePendenciaModal('${p.id}')" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 text-xs font-bold transition-colors flex items-center gap-1">
+                                    <i data-lucide="check" class="w-3.5 h-3.5"></i> Receber
                                 </button>
-                                <button type="button" onclick="askDeletePendencia('${p.id}')" title="Remover pendência" class="p-2 rounded-xl bg-obsidian-950 hover:bg-rose-500/20 border border-obsidian-800 text-zinc-400 hover:text-rose-400">
+                                <button type="button" onclick="askDeletePendencia('${p.id}')" title="Remover" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-obsidian-800 transition-colors">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>
                             </div>
                         </div>
                     `;
                 }).join("");
-
                 lucide.createIcons({ nodes: [listEl] });
                 return;
             }
 
-            // MODO EXTRATO NORMAL DO CAIXA (COM DATA E HORÁRIO)
-            bannerEl.classList.add("hidden");
-            const filteredList = periodTxs
-                .filter(t => caixaType === "all" ? true : t.tipo === caixaType)
-                .sort((a, b) => {
-                    const dtA = extractTxDateAndTime(a);
-                    const dtB = extractTxDateAndTime(b);
-                    const keyA = `${dtA.date} ${dtA.time || "00:00"}`;
-                    const keyB = `${dtB.date} ${dtB.time || "00:00"}`;
-                    return keyB.localeCompare(keyA);
-                });
+            // RELATÓRIO: CONTAS A PAGAR (FORNECEDORES)
+            if (caixaType === "contas_pagar") {
+                const totalPagar = contasPagar.reduce((acc, p) => acc + Number(p.valor_restante), 0);
+                bannerEl.classList.remove("hidden");
+                document.getElementById("report-banner-title").textContent = "Relatório de Contas a Pagar (Fornecedores & Despesas)";
+                document.getElementById("report-banner-sub").textContent = `${contasPagar.length} conta(s) pendente(s) de pagamento`;
+                document.getElementById("report-banner-right-label").textContent = "Total a Pagar";
+                const totEl = document.getElementById("report-banner-total");
+                totEl.textContent = formatBRL(totalPagar);
+                totEl.className = "text-lg font-extrabold text-orange-400";
 
-            if (filteredList.length === 0) {
-                listEl.innerHTML = `
-                    <div class="bg-obsidian-900/60 border border-dashed border-obsidian-800 rounded-2xl p-8 text-center">
-                        <p class="text-sm font-medium text-zinc-400">Nenhuma movimentação neste filtro.</p>
-                    </div>
-                `;
+                if (contasPagar.length === 0) {
+                    listEl.innerHTML = `<div class="bg-obsidian-900/60 border border-dashed border-obsidian-800 rounded-2xl p-8 text-center text-xs text-zinc-400">Nenhuma conta a pagar pendente no momento.</div>`;
+                    return;
+                }
+
+                listEl.innerHTML = contasPagar.map(p => {
+                    const isOverdue = p.vencimento && p.vencimento < todayStr;
+                    return `
+                        <div class="bg-obsidian-900 border ${isOverdue ? "border-rose-500/40" : "border-orange-500/30"} rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-sm font-bold text-white">${p.pessoa}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isOverdue ? "bg-rose-500/20 text-rose-300" : "bg-orange-500/15 text-orange-300"}">
+                                        ${p.vencimento ? (isOverdue ? `Vencida em ${formatDateBR(p.vencimento)}` : `Vence em: ${formatDateBR(p.vencimento)}`) : "A pagar"}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-zinc-400">${p.descricao} • Total: ${formatBRL(p.valor_total)} | Pago: ${formatBRL(p.valor_pago)}</p>
+                            </div>
+                            <div class="flex items-center justify-end gap-2.5 shrink-0">
+                                <div class="text-right">
+                                    <span class="text-[10px] text-zinc-500 block">Saldo a Pagar</span>
+                                    <strong class="text-sm font-extrabold text-orange-400">${formatBRL(p.valor_restante)}</strong>
+                                </div>
+                                <button type="button" onclick="openSettlePendenciaModal('${p.id}')" class="px-3 py-2 rounded-xl bg-bronze-500 hover:bg-bronze-400 text-obsidian-950 text-xs font-bold transition-colors flex items-center gap-1">
+                                    <i data-lucide="check" class="w-3.5 h-3.5"></i> Pagar
+                                </button>
+                                <button type="button" onclick="askDeletePendencia('${p.id}')" title="Remover" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-obsidian-800 transition-colors">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+                lucide.createIcons({ nodes: [listEl] });
                 return;
             }
 
-            listEl.innerHTML = filteredList.map(t => {
-                const isIn = t.tipo === "entrada";
-                const info = extractTxDateAndTime(t);
-                const dateTimeText = info.time ? `${formatDateBR(info.date)} às ${info.time}` : formatDateBR(info.date);
+            // EXTRATO NORMAL DO CAIXA (COM DATA E HORÁRIO)
+            bannerEl.classList.add("hidden");
+            const filtered = periodList
+                .filter(t => caixaType === "all" ? true : t.tipo === caixaType)
+                .sort((a, b) => b.data.localeCompare(a.data));
 
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="bg-obsidian-900/60 border border-dashed border-obsidian-800 rounded-2xl p-8 text-center text-xs text-zinc-400">Nenhuma movimentação registrada neste filtro.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(t => {
+                const isEntrada = t.tipo === "entrada";
+                const dtInfo = extractTxDateAndTime(t);
                 return `
-                    <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div class="bg-obsidian-900 border border-obsidian-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isIn ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"}">
-                                <i data-lucide="${isIn ? "arrow-down-left" : "arrow-up-right"}" class="w-5 h-5"></i>
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isEntrada ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"}">
+                                <i data-lucide="${isEntrada ? "arrow-down-left" : "arrow-up-right"}" class="w-5 h-5"></i>
                             </div>
                             <div class="min-w-0">
                                 <p class="text-sm font-semibold text-white truncate">${t.descricao}</p>
                                 <div class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400 mt-0.5">
-                                    <span class="text-zinc-300 font-medium">${dateTimeText}</span>
-                                    <span class="px-2 py-0.5 rounded bg-obsidian-950 border border-obsidian-800">${t.categoria}</span>
-                                    <span>${info.method}</span>
+                                    <span class="text-zinc-300 font-medium">${formatDateBR(dtInfo.date)}${dtInfo.time ? ` às ${dtInfo.time}` : ""}</span>
+                                    <span>•</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-obsidian-950 border border-obsidian-800">${t.categoria}</span>
+                                    <span>${dtInfo.method}</span>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-2.5 shrink-0">
-                            <span class="text-sm sm:text-base font-bold ${isIn ? "text-emerald-400" : "text-rose-400"}">
-                                ${isIn ? "+" : "-"} ${formatBRL(t.valor)}
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="text-sm font-bold ${isEntrada ? "text-emerald-400" : "text-rose-400"}">
+                                ${isEntrada ? "+" : "-"} ${formatBRL(t.valor)}
                             </span>
-                            <button type="button" onclick="askDeleteTransaction('${t.id}')" title="Excluir" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-obsidian-800 transition-colors">
+                            <button type="button" onclick="askDeleteTransaction('${t.id}')" title="Excluir lançamento" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-obsidian-800 transition-colors">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
                         </div>
@@ -2375,50 +2583,6 @@ notify pgrst, 'reload schema';</textarea>
             }).join("");
 
             lucide.createIcons({ nodes: [listEl] });
-        }
-
-        function onTxCategoryChange() {
-            const tipo = document.getElementById("tx-type").value;
-            const cat = document.getElementById("tx-category").value;
-            const planBox = document.getElementById("tx-plan-credits-box");
-            if (tipo === "entrada" && cat === "Plano Mensal") {
-                planBox.classList.remove("hidden");
-                const descEl = document.getElementById("tx-desc");
-                if (!descEl.value.trim()) {
-                    descEl.value = "Mensalidade Plano Mensal";
-                }
-            } else {
-                planBox.classList.add("hidden");
-            }
-        }
-
-        function onTxTotalAmountInput() {
-            const total = Math.max(0, parseFloat(document.getElementById("tx-amount").value) || 0);
-            const rows = document.querySelectorAll("#tx-splits-list .split-row");
-            if (rows.length === 1) {
-                rows[0].querySelector(".split-amount").value = total > 0 ? total.toFixed(2) : "";
-            }
-            updateTxSplitSummary();
-        }
-
-        function updateTxSplitSummary() {
-            const total = Math.max(0, parseFloat(document.getElementById("tx-amount").value) || 0);
-            const splits = readPaymentSplits("tx-splits-list");
-            const paidNow = splits.reduce((acc, s) => acc + s.amount, 0);
-            const remaining = Math.max(0, total - paidNow);
-
-            document.getElementById("tx-paid-now").textContent = paidNow.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-            const remEl = document.getElementById("tx-remaining");
-            remEl.textContent = remaining.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-
-            const dueBox = document.getElementById("tx-due-date-box");
-            if (remaining > 0.009) {
-                remEl.className = "text-amber-400 font-extrabold";
-                dueBox.classList.remove("hidden");
-            } else {
-                remEl.className = "text-zinc-400";
-                dueBox.classList.add("hidden");
-            }
         }
 
         function openTransactionModal(tipo) {
@@ -2555,7 +2719,7 @@ notify pgrst, 'reload schema';</textarea>
                 await dbUpsert("rosin_caixa", record);
             }
 
-            if (settleId) {
+            if (settleId && settleId !== "__PLANO_JA_CRIADO__") {
                 const existingPend = state.pendencias.find(p => p.id === settleId);
                 if (existingPend) {
                     const novoRestante = Math.max(0, Number(existingPend.valor_restante) - totalPagoAgora);
