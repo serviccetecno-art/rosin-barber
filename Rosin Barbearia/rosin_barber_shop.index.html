@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ROSIN Barber Shop • Gestão & Caixa</title>
+
+    <!-- Meta Tags PWA / iOS (iPhone Tela de Início) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Rosin Barber">
+    <meta name="theme-color" content="#0d0d0f">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230d0d0f'/%3E%3Crect x='8' y='8' width='164' height='164' rx='34' fill='none' stroke='%23d4b15f' stroke-width='4'/%3E%3Cpath d='M58 46 Q90 36 122 46 L118 76 Q90 66 62 76 Z' fill='%23d4b15f'/%3E%3Cpath d='M58 94 Q90 108 122 94 L115 134 Q90 152 65 134 Z' fill='%23d4b15f'/%3E%3Cpath d='M74 102 Q90 95 106 102' stroke='%230d0d0f' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M78 72 H98 A8 8 0 0 1 98 86 H78 M90 86 L102 96' stroke='%23ffffff' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d0d0f'/%3E%3Cpath d='M18 14 Q32 10 46 14 L44 26 Q32 22 20 26 Z' fill='%23d4b15f'/%3E%3Cpath d='M18 33 Q32 39 46 33 L43 49 Q32 56 21 49 Z' fill='%23d4b15f'/%3E%3Cpath d='M25 24 H36 A4 4 0 0 1 36 30 H25 M32 30 L38 35' stroke='%23ffffff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS SDK v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & Cinzel / Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        brand: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        obsidian: {
+                            950: '#0d0d0f',
+                            900: '#16161a',
+                            850: '#1c1c21',
+                            800: '#27272d',
+                            700: '#36363f',
+                        },
+                        bronze: {
+                            300: '#e2c78a',
+                            400: '#d4b46e',
+                            500: '#c8a256',
+                            600: '#a8833b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        body {
+            background-color: #0d0d0f;
+            color: #f4f4f6;
+            padding-top: var(--safe-top);
+            padding-bottom: calc(84px + var(--safe-bottom));
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @media (min-width: 768px) {
+            body {
+                padding-bottom: 2rem;
+            }
+        }
+
+        .mobile-bottom-nav {
+            padding-bottom: calc(8px + var(--safe-bottom));
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d0d0f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272d;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #c8a256;
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.85);
+            cursor: pointer;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.22s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-bronze-500 selection:text-obsidian-950">
+
+    <!-- ===================================================================== -->
+    <!-- CABEÇALHO SUPERIOR                                                    -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-obsidian-950/95 backdrop-blur-md border-b border-obsidian-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
+            
+            <!-- Logo Oficial ROSIN Barber Shop (Emblema + Tipografia) -->
+            <div class="flex items-center gap-3">
+                <!-- Emblema SVG fiel à logo ROSIN -->
+                <div class="w-12 h-12 rounded-2xl bg-black border border-bronze-500/50 flex items-center justify-center shadow-lg shadow-bronze-500/10 shrink-0 p-1">
+                    <svg viewBox="0 0 120 125" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Rosin Barber Shop">
+                        <!-- Topete / Cabelo Dourado -->
+                        <path d="M30 22 C42 12, 78 12, 90 22 L87 28 L91 33 L85 45 C72 39, 48 39, 35 45 L29 33 L33 28 Z" fill="#d4b15f"/>
+                        <!-- Óculos / Visor Preto com R Branco Estilizado -->
+                        <path d="M32 45 C48 38, 72 38, 88 45 L85 63 C72 57, 48 57, 35 63 Z" fill="#09090b"/>
+                        <path d="M49 44 H67 C73 44, 73 53, 67 53 H52 M61 53 L71 61" stroke="#ffffff" stroke-width="4.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                        <!-- Barba & Bigode Dourados -->
+                        <path d="M33 61 C47 69, 73 69, 87 61 L89 74 L84 82 L82 95 C75 110, 45 110, 38 95 L36 82 L31 74 Z" fill="#d4b15f"/>
+                        <path d="M45 73 C53 68, 67 68, 75 73" stroke="#09090b" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+                    </svg>
+                </div>
+
+                <div>
+                    <!-- Logotipo Tipográfico ROSIN Barber Shop -->
+                    <div class="flex flex-col leading-none">
+                        <div class="flex items-center gap-0.5 tracking-widest font-extrabold text-white text-lg sm:text-xl" style="font-family: 'Inter', sans-serif;">
+                            <span>R</span><span>O</span><span>S</span><span>I</span><span>N</span>
+                        </div>
+                        <span class="font-brand italic text-bronze-400 text-xs sm:text-sm tracking-wide -mt-0.5">Barber Shop</span>
+                    </div>
+                    <!-- Status da Conexão (Discreto) -->
+                    <div class="flex items-center gap-2 mt-1">
+                        <span id="db-status-badge" class="inline-flex items-center gap-1.5 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/25">
+                            <span id="db-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                            <span id="db-status-text">Offline / Local</span>
+                        </span>
+                        <span id="header-date-label" class="hidden sm:inline text-xs text-zinc-400"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navegação Desktop (3 Abas Principais de Uso) -->
+            <nav class="hidden md:flex items-center bg-obsidian-900 p-1 rounded-2xl border border-obsidian-800">
+                <button onclick="switchTab('agenda')" data-tab="agenda" class="nav-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-bronze-500 text-obsidian-950 shadow-sm">
+                    <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                    <span>Agenda</span>
+                </button>
+                <button onclick="switchTab('caixa')" data-tab="caixa" class="nav-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:text-white">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                    <span>Caixa</span>
+                </button>
+                <button onclick="switchTab('tabela')" data-tab="tabela" class="nav-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:text-white">
+                    <i data-lucide="scissors" class="w-4 h-4"></i>
+                    <span>Tabela</span>
+                </button>
+            </nav>
+
+            <!-- Botões Rápidos de Privacidade e Engrenagem de Configurações -->
+            <div class="flex items-center gap-2">
+                <button onclick="togglePrivacyValues()" id="btn-privacy-toggle" title="Ocultar ou mostrar valores na tela" class="p-2.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-zinc-300 hover:text-bronze-400 transition-colors">
+                    <i data-lucide="eye" id="privacy-icon" class="w-4 h-4"></i>
+                </button>
+                <button onclick="switchTab('config')" id="btn-header-settings" title="Configurações do Sistema" class="p-2.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-zinc-300 hover:text-bronze-400 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- CONTEÚDO PRINCIPAL                                                    -->
+    <!-- ===================================================================== -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+
+        <!-- ================================================================= -->
+        <!-- ABA 1: AGENDA RÁPIDA (SEM CADASTRO OBRIGATÓRIO)                    -->
+        <!-- ================================================================= -->
+        <section id="view-agenda" class="fade-in space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+                <!-- Coluna Esquerda: Reserva Rápida -->
+                <div class="lg:col-span-5 xl:col-span-4 bg-obsidian-900 border border-obsidian-800 rounded-2xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-xl bg-bronze-500/15 text-bronze-400 border border-bronze-500/20">
+                                <i data-lucide="zap" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 id="booking-form-title" class="text-base font-bold text-white">Reservar Horário</h2>
+                                <p class="text-xs text-zinc-400">Rápido • Sem cadastro de cliente</p>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-cancel-edit" onclick="resetBookingForm()" class="hidden text-xs font-semibold text-rose-400 hover:underline">
+                            Cancelar edição
+                        </button>
+                    </div>
+
+                    <form id="form-booking" class="space-y-3.5">
+                        <input type="hidden" id="book-edit-id" value="">
+
+                        <!-- Nome do Cliente -->
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-300 mb-1">Nome do Cliente <span class="text-zinc-500">(opcional)</span></label>
+                            <div class="relative">
+                                <i data-lucide="user" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="book-client" placeholder="Opcional • Ex: João ou deixe em branco" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500 transition-colors">
+                            </div>
+                        </div>
+
+                        <!-- Serviço & Valor Editável na Hora -->
+                        <div class="grid grid-cols-12 gap-2.5">
+                            <div class="col-span-8">
+                                <label class="block text-xs font-medium text-zinc-300 mb-1">Serviço *</label>
+                                <select id="book-service" onchange="onBookingServiceChange()" required class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-bronze-500 transition-colors">
+                                    <!-- Preenchido via JS -->
+                                </select>
+                            </div>
+                            <div class="col-span-4">
+                                <label class="block text-xs font-medium text-zinc-300 mb-1">Valor (R$)</label>
+                                <input type="number" id="book-price" step="0.01" min="0" required class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2.5 text-sm font-bold text-bronze-400 focus:outline-none focus:border-bronze-500 transition-colors">
+                            </div>
+                        </div>
+
+                        <!-- Data e Horário -->
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-medium text-zinc-300 mb-1">Data *</label>
+                                <input type="date" id="book-date" onchange="evaluateMonthlyPlanRule()" required class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-bronze-500 transition-colors">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-zinc-300 mb-1">Horário *</label>
+                                <input type="time" id="book-time" required class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-bronze-500 transition-colors">
+                            </div>
+                        </div>
+
+                        <!-- Barbeiro & WhatsApp (Opcional) -->
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-medium text-zinc-300 mb-1">Barbeiro</label>
+                                <select id="book-barber" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-bronze-500 transition-colors">
+                                    <!-- Preenchido via JS -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-zinc-300 mb-1">WhatsApp <span class="text-zinc-500">(opcional)</span></label>
+                                <input type="tel" id="book-phone" placeholder="(54) 99999-9999" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500 transition-colors">
+                            </div>
+                        </div>
+
+                        <!-- Regra de Plano Mensal (Seg a Qui vs Sex e Sáb) -->
+                        <div class="pt-1">
+                            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-obsidian-950 border border-obsidian-800 cursor-pointer hover:border-bronze-500/40 transition-colors">
+                                <input type="checkbox" id="book-is-plan" onchange="evaluateMonthlyPlanRule()" class="w-4 h-4 rounded accent-bronze-500 cursor-pointer">
+                                <div class="flex-1">
+                                    <span class="text-xs font-semibold text-zinc-200 block">Cliente de Plano Mensal</span>
+                                    <span class="text-[11px] text-zinc-500 block">Coberto de Seg a Qui • Cobrado à parte Sex/Sáb</span>
+                                </div>
+                            </label>
+
+                            <!-- Alerta Dinâmico Sexta/Sábado -->
+                            <div id="plan-weekend-alert" class="hidden mt-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-300 text-xs flex items-start gap-2.5">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+                                <div>
+                                    <strong class="block text-amber-200">Atenção: Planos mensais são válidos apenas de Segunda a Quinta.</strong>
+                                    <span>Na Sexta e Sábado é cobrado à parte! O valor normal do serviço foi mantido.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Botão Salvar Reserva -->
+                        <button type="submit" id="btn-submit-booking" class="w-full bg-gradient-to-r from-bronze-500 to-bronze-600 hover:from-bronze-400 hover:to-bronze-500 text-obsidian-950 font-bold py-3 px-4 rounded-xl shadow-lg shadow-bronze-500/15 transition-all flex items-center justify-center gap-2 active:scale-[0.99]">
+                            <i data-lucide="calendar-plus" class="w-4 h-4 stroke-[2.5]"></i>
+                            <span>Confirmar Reserva</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Coluna Direita: Navegação de Data, Grade de Horários e Lista -->
+                <div class="lg:col-span-7 xl:col-span-8 space-y-4">
+                    
+                    <!-- Barra de Data (Hoje, Amanhã, Anterior/Próximo, Calendário) -->
+                    <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="shiftAgendaDate(-1)" title="Dia Anterior" class="p-2.5 rounded-xl bg-obsidian-950 hover:bg-obsidian-800 border border-obsidian-800 text-zinc-300 transition-colors">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+                            <input type="date" id="agenda-filter-date" onchange="onAgendaDateChange()" class="bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2 text-sm font-semibold text-white focus:outline-none focus:border-bronze-500">
+                            <button type="button" onclick="shiftAgendaDate(1)" title="Próximo Dia" class="p-2.5 rounded-xl bg-obsidian-950 hover:bg-obsidian-800 border border-obsidian-800 text-zinc-300 transition-colors">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="setAgendaQuickDay(0)" class="px-3 py-2 rounded-xl bg-obsidian-950 hover:bg-obsidian-800 border border-obsidian-800 text-xs font-semibold text-bronze-400 transition-colors">
+                                Hoje
+                            </button>
+                            <button type="button" onclick="setAgendaQuickDay(1)" class="px-3 py-2 rounded-xl bg-obsidian-950 hover:bg-obsidian-800 border border-obsidian-800 text-xs font-medium text-zinc-300 transition-colors">
+                                Amanhã
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2 text-xs">
+                            <span id="agenda-weekday-badge" class="px-2.5 py-1.5 rounded-lg bg-obsidian-950 border border-obsidian-800 text-zinc-300 font-medium">
+                                ---
+                            </span>
+                            <span class="px-2.5 py-1.5 rounded-lg bg-obsidian-950 border border-obsidian-800 text-zinc-300">
+                                Pendentes: <strong id="stat-pending" class="text-bronze-400">0</strong>
+                            </span>
+                            <span class="px-2.5 py-1.5 rounded-lg bg-obsidian-950 border border-obsidian-800 text-zinc-300">
+                                Feitos: <strong id="stat-done" class="text-emerald-400">0</strong>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Grade Visual de Horários Livres / Ocupados (08:00 às 20:00) -->
+                    <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                                <i data-lucide="clock" class="w-3.5 h-3.5 text-bronze-400"></i>
+                                Horários Rápidos (Toque para agendar)
+                            </span>
+                            <div class="flex items-center gap-3 text-[11px] text-zinc-400">
+                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-bronze-500"></span> Livre</span>
+                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-zinc-700"></span> Ocupado</span>
+                            </div>
+                        </div>
+                        <div id="slots-grid" class="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-9 gap-1.5">
+                            <!-- Slots gerados via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Lista de Agendamentos do Dia -->
+                    <div id="agenda-list" class="space-y-3">
+                        <!-- Cards gerados via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- ABA 2: CONTROLE DE ENTRADAS E SAÍDAS (CAIXA)                      -->
+        <!-- ================================================================= -->
+        <section id="view-caixa" class="hidden fade-in space-y-5">
+
+            <!-- 4 Cards de Resumo Financeiro -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <!-- Entradas -->
+                <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-zinc-400">Entradas</span>
+                        <div class="p-1.5 sm:p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+                            <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="kpi-entradas" class="text-lg sm:text-2xl font-bold text-emerald-400 value-sensitive">R$ 0,00</div>
+                    <p id="kpi-entradas-sub" class="text-[11px] text-zinc-500 mt-1">0 lançamentos</p>
+                </div>
+
+                <!-- Saídas -->
+                <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-zinc-400">Saídas</span>
+                        <div class="p-1.5 sm:p-2 rounded-xl bg-rose-500/10 text-rose-400">
+                            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="kpi-saidas" class="text-lg sm:text-2xl font-bold text-rose-400 value-sensitive">R$ 0,00</div>
+                    <p id="kpi-saidas-sub" class="text-[11px] text-zinc-500 mt-1">0 despesas</p>
+                </div>
+
+                <!-- Saldo Líquido -->
+                <div class="bg-obsidian-900 border border-bronze-500/30 rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-bronze-400">Saldo Líquido</span>
+                        <div class="p-1.5 sm:p-2 rounded-xl bg-bronze-500/15 text-bronze-400">
+                            <i data-lucide="landmark" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="kpi-saldo" class="text-lg sm:text-2xl font-bold text-white value-sensitive">R$ 0,00</div>
+                    <p id="kpi-periodo-desc" class="text-[11px] text-zinc-500 mt-1">Caixa de hoje</p>
+                </div>
+
+                <!-- Atendimentos Concluídos -->
+                <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-zinc-400">Atendimentos</span>
+                        <div class="p-1.5 sm:p-2 rounded-xl bg-sky-500/10 text-sky-400">
+                            <i data-lucide="scissors" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="kpi-atendimentos" class="text-lg sm:text-2xl font-bold text-white">0</div>
+                    <p id="kpi-ticket-sub" class="text-[11px] text-zinc-500 mt-1">Ticket médio: R$ 0,00</p>
+                </div>
+            </div>
+
+            <!-- Botões Grandes de Ação Rápida (+ Nova Entrada / - Nova Saída) -->
+            <div class="grid grid-cols-2 gap-3 sm:gap-4">
+                <button onclick="openTransactionModal('entrada')" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold py-3.5 px-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm sm:text-base active:scale-[0.99]">
+                    <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-400"></i>
+                    <span>+ Nova Entrada</span>
+                </button>
+                <button onclick="openTransactionModal('saida')" class="bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-bold py-3.5 px-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm sm:text-base active:scale-[0.99]">
+                    <i data-lucide="minus-circle" class="w-5 h-5 text-rose-400"></i>
+                    <span>- Nova Saída</span>
+                </button>
+            </div>
+
+            <!-- Filtros de Período e Tipo -->
+            <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                    <button onclick="setCaixaPeriod('today')" data-cperiod="today" class="cperiod-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-bronze-500 text-obsidian-950 transition-colors shrink-0">Hoje</button>
+                    <button onclick="setCaixaPeriod('week')" data-cperiod="week" class="cperiod-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-950 text-zinc-300 hover:text-white border border-obsidian-800 transition-colors shrink-0">Últimos 7 dias</button>
+                    <button onclick="setCaixaPeriod('month')" data-cperiod="month" class="cperiod-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-950 text-zinc-300 hover:text-white border border-obsidian-800 transition-colors shrink-0">Este Mês</button>
+                    <button onclick="setCaixaPeriod('all')" data-cperiod="all" class="cperiod-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-950 text-zinc-300 hover:text-white border border-obsidian-800 transition-colors shrink-0">Todo o Período</button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button onclick="setCaixaType('all')" data-ctype="all" class="ctype-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-800 text-white transition-colors">Todos</button>
+                    <button onclick="setCaixaType('entrada')" data-ctype="entrada" class="ctype-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-obsidian-950 text-emerald-400 border border-obsidian-800 transition-colors">Entradas</button>
+                    <button onclick="setCaixaType('saida')" data-ctype="saida" class="ctype-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-obsidian-950 text-rose-400 border border-obsidian-800 transition-colors">Saídas</button>
+                </div>
+            </div>
+
+            <!-- Lista de Movimentações -->
+            <div id="caixa-list" class="space-y-2.5">
+                <!-- Gerado via JS -->
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- ABA 3: TABELA OFICIAL DE SERVIÇOS & BARBEIROS                     -->
+        <!-- ================================================================= -->
+        <section id="view-tabela" class="hidden fade-in space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+                <!-- Tabela Oficial da Rosin Barber Shop -->
+                <div class="lg:col-span-8 bg-obsidian-900 border border-obsidian-800 rounded-2xl p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-obsidian-800 pb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-black border border-bronze-500/40 p-1 shrink-0">
+                                <svg viewBox="0 0 120 125" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M30 22 C42 12, 78 12, 90 22 L87 28 L91 33 L85 45 C72 39, 48 39, 35 45 L29 33 L33 28 Z" fill="#d4b15f"/>
+                                    <path d="M32 45 C48 38, 72 38, 88 45 L85 63 C72 57, 48 57, 35 63 Z" fill="#09090b"/>
+                                    <path d="M49 44 H67 C73 44, 73 53, 67 53 H52 M61 53 L71 61" stroke="#ffffff" stroke-width="4.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M33 61 C47 69, 73 69, 87 61 L89 74 L84 82 L82 95 C75 110, 45 110, 38 95 L36 82 L31 74 Z" fill="#d4b15f"/>
+                                    <path d="M45 73 C53 68, 67 68, 75 73" stroke="#09090b" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-extrabold text-white tracking-wider">ROSIN <span class="font-brand italic font-normal text-bronze-400">Barber Shop</span></h2>
+                                <p class="text-xs text-zinc-400">Tabela Oficial de Serviços • Edite valores ou adicione novos</p>
+                            </div>
+                        </div>
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg bg-bronze-500/10 text-bronze-300 border border-bronze-500/20">
+                            <i data-lucide="info" class="w-3.5 h-3.5"></i> Planos mensais: Seg a Qui
+                        </span>
+                    </div>
+
+                    <!-- Formulário Adicionar Serviço -->
+                    <form id="form-add-service" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-obsidian-950 p-3 rounded-xl border border-obsidian-800">
+                        <input type="text" id="srv-new-name" required placeholder="Nome do novo serviço" class="sm:col-span-6 bg-obsidian-900 border border-obsidian-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500">
+                        <input type="number" id="srv-new-price" step="0.01" min="0" required placeholder="Valor R$" class="sm:col-span-3 bg-obsidian-900 border border-obsidian-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500">
+                        <input type="number" id="srv-new-duration" min="5" step="5" value="30" placeholder="Min" class="sm:col-span-1 bg-obsidian-900 border border-obsidian-800 rounded-xl px-2 py-2 text-sm text-white text-center focus:outline-none focus:border-bronze-500" title="Duração em minutos">
+                        <button type="submit" class="sm:col-span-2 bg-bronze-500 hover:bg-bronze-400 text-obsidian-950 font-bold py-2 px-3 rounded-xl text-xs transition-colors flex items-center justify-center gap-1">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Adicionar
+                        </button>
+                    </form>
+
+                    <!-- Lista de Serviços -->
+                    <div id="services-table-list" class="divide-y divide-obsidian-800/80">
+                        <!-- Gerado via JS -->
+                    </div>
+
+                    <!-- Rodapé da Tabela Oficial (Aviso de Planos) -->
+                    <div class="p-3.5 rounded-xl bg-obsidian-950 border border-bronze-500/25 text-center space-y-1">
+                        <p class="text-xs font-bold text-bronze-400 uppercase tracking-wider">Planos mensais a consultar (válidos de segunda a quinta)</p>
+                        <p class="text-xs text-zinc-400">Não atendemos planos sexta e sábado • Será cobrado à parte</p>
+                    </div>
+                </div>
+
+                <!-- Coluna Direita: Equipe de Barbeiros -->
+                <div class="lg:col-span-4 bg-obsidian-900 border border-obsidian-800 rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="p-2 rounded-xl bg-bronze-500/15 text-bronze-400">
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-white">Barbeiros / Equipe</h2>
+                            <p class="text-xs text-zinc-400">Profissionais exibidos na agenda</p>
+                        </div>
+                    </div>
+
+                    <form id="form-add-barber" class="flex gap-2">
+                        <input type="text" id="brb-new-name" required placeholder="Nome do profissional" class="flex-1 bg-obsidian-950 border border-obsidian-800 rounded-xl px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500">
+                        <button type="submit" class="bg-bronze-500 hover:bg-bronze-400 text-obsidian-950 font-bold px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center gap-1">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Add
+                        </button>
+                    </form>
+
+                    <div id="barbers-table-list" class="space-y-2">
+                        <!-- Gerado via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- ABA 4: SUPABASE NUVEM, BACKUP E GUIA IPHONE                       -->
+        <!-- ================================================================= -->
+        <section id="view-config" class="hidden fade-in space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+                <!-- Coluna Esquerda: Conexão Supabase + Guia iPhone + Backup -->
+                <div class="lg:col-span-6 space-y-5">
+                    
+                    <!-- Card Conexão Supabase -->
+                    <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                    <i data-lucide="cloud" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h2 class="text-base font-bold text-white">Conexão Supabase (Nuvem)</h2>
+                                    <p class="text-xs text-zinc-400">Sincroniza iPhone e computador sem tela de login</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Alerta automático caso as tabelas ainda não existam no Supabase (PGRST205) -->
+                        <div id="sb-missing-tables-banner" class="hidden p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-200 text-xs space-y-2">
+                            <div class="flex items-start gap-2">
+                                <i data-lucide="database-zap" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+                                <div>
+                                    <strong class="block text-amber-300">Falta apenas criar as tabelas no seu Supabase!</strong>
+                                    <span class="text-zinc-300">A conexão com o projeto funcionou, mas a tabela <code class="text-amber-300">rosin_servicos</code> ainda não foi criada no banco.</span>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <button type="button" onclick="copySupabaseSQL()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-bold text-[11px] flex items-center gap-1">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> 1. Copiar SQL
+                                </button>
+                                <a href="https://supabase.com/dashboard/project/eogxkyxkzhwfqxlzvoxt/sql/new" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-obsidian-950 hover:bg-obsidian-800 border border-amber-500/40 text-amber-300 font-semibold text-[11px] flex items-center gap-1">
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> 2. Abrir SQL Editor do Supabase
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-medium text-zinc-300 mb-1">Project URL (Supabase)</label>
+                                <input type="url" id="sb-url-input" placeholder="https://seu-projeto.supabase.co" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-zinc-300 mb-1">Anon / Publishable Key</label>
+                                <input type="password" id="sb-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500">
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                                <button type="button" onclick="saveAndTestSupabase()" class="bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-bold py-2.5 px-4 rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5">
+                                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                    Testar e Sincronizar
+                                </button>
+                                <button type="button" onclick="pushLocalDataToSupabase()" class="bg-obsidian-800 hover:bg-obsidian-700 text-bronze-300 font-semibold py-2.5 px-4 rounded-xl text-xs border border-bronze-500/30 transition-colors flex items-center justify-center gap-1.5">
+                                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                                    Enviar Dados Locais p/ Nuvem
+                                </button>
+                            </div>
+
+                            <div class="flex justify-end">
+                                <button type="button" onclick="disconnectSupabase()" class="text-[11px] text-zinc-500 hover:text-rose-400 underline">
+                                    Desconectar Supabase e voltar ao Modo Local
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Guia Rápido iPhone (Web App) -->
+                    <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-5 space-y-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-xl bg-bronze-500/15 text-bronze-400">
+                                <i data-lucide="smartphone" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-white">Instalar no iPhone (Tela de Início)</h2>
+                                <p class="text-xs text-zinc-400">Use como aplicativo nativo em tela cheia no iOS</p>
+                            </div>
+                        </div>
+                        <ol class="space-y-2 text-xs text-zinc-300 bg-obsidian-950 p-4 rounded-xl border border-obsidian-800 list-decimal list-inside">
+                            <li>Abra o link deste sistema no navegador <strong>Safari</strong> do seu iPhone.</li>
+                            <li>Toque no botão <strong>Compartilhar</strong> (ícone de quadrado com seta para cima na barra inferior).</li>
+                            <li>Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong> → <strong>Adicionar</strong>.</li>
+                        </ol>
+                    </div>
+
+                    <!-- Card Backup JSON -->
+                    <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-5 space-y-3">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-bronze-400"></i>
+                            Backup Manual (Arquivo JSON)
+                        </h3>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="exportBackupJSON()" class="bg-obsidian-950 hover:bg-obsidian-800 border border-obsidian-800 text-zinc-200 font-semibold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors">
+                                <i data-lucide="download" class="w-4 h-4 text-bronze-400"></i>
+                                Exportar Backup
+                            </button>
+                            <label class="bg-obsidian-950 hover:bg-obsidian-800 border border-obsidian-800 text-zinc-200 font-semibold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                                <i data-lucide="upload" class="w-4 h-4 text-emerald-400"></i>
+                                Restaurar Backup
+                                <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coluna Direita: Script SQL Pronto para o Supabase -->
+                <div class="lg:col-span-6 bg-obsidian-900 border border-obsidian-800 rounded-2xl p-5 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-bold text-white">SQL das Tabelas no Supabase</h2>
+                            <p class="text-xs text-zinc-400">Cole no <strong>SQL Editor</strong> do seu projeto Supabase e clique em Run</p>
+                        </div>
+                        <button type="button" onclick="copySupabaseSQL()" class="bg-bronze-500 hover:bg-bronze-400 text-obsidian-950 font-bold px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center gap-1.5 shrink-0">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            Copiar SQL
+                        </button>
+                    </div>
+
+                    <textarea id="supabase-sql-code" readonly rows="21" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl p-3.5 font-mono text-[11px] leading-relaxed text-emerald-300 focus:outline-none select-all">-- Tabelas ROSIN Barber Shop (Sem necessidade de login)
+create table if not exists rosin_servicos (
+  id text primary key,
+  nome text not null,
+  preco numeric(10,2) not null,
+  duracao_min integer not null default 30
+);
+
+create table if not exists rosin_barbeiros (
+  id text primary key,
+  nome text not null
+);
+
+create table if not exists rosin_agendamentos (
+  id text primary key,
+  cliente_nome text not null,
+  cliente_whatsapp text,
+  servico_id text,
+  servico_nome text not null,
+  barbeiro_nome text not null default 'Rosin',
+  data date not null,
+  horario text not null,
+  valor numeric(10,2) not null,
+  plano_mensal boolean not null default false,
+  status text not null default 'agendado',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists rosin_caixa (
+  id text primary key,
+  tipo text not null check (tipo in ('entrada', 'saida')),
+  descricao text not null,
+  categoria text not null,
+  valor numeric(10,2) not null,
+  forma_pagamento text not null default 'PIX',
+  data date not null,
+  agendamento_id text,
+  created_at timestamptz not null default now()
+);
+
+-- Liberar acesso direto via chave pública (anon) para uso no balcão/iPhone
+alter table rosin_servicos enable row level security;
+alter table rosin_barbeiros enable row level security;
+alter table rosin_agendamentos enable row level security;
+alter table rosin_caixa enable row level security;
+
+create policy "acesso_publico_servicos" on rosin_servicos for all to anon using (true) with check (true);
+create policy "acesso_publico_barbeiros" on rosin_barbeiros for all to anon using (true) with check (true);
+create policy "acesso_publico_agendamentos" on rosin_agendamentos for all to anon using (true) with check (true);
+create policy "acesso_publico_caixa" on rosin_caixa for all to anon using (true) with check (true);
+
+-- Atualiza o cache da API imediatamente
+notify pgrst, 'reload schema';</textarea>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- BARRA INFERIOR FIXA PARA CELULAR / IPHONE (ESTILO APP NATIVO)         -->
+    <!-- ===================================================================== -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-obsidian-950/95 backdrop-blur-lg border-t border-obsidian-800 mobile-bottom-nav">
+        <div class="grid grid-cols-3 gap-1 px-2 pt-2">
+            <button onclick="switchTab('agenda')" data-tab="agenda" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-bronze-400">
+                <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold mt-1">Agenda</span>
+            </button>
+            <button onclick="switchTab('caixa')" data-tab="caixa" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400">
+                <i data-lucide="wallet" class="w-5 h-5"></i>
+                <span class="text-[10px] font-medium mt-1">Caixa</span>
+            </button>
+            <button onclick="switchTab('tabela')" data-tab="tabela" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400">
+                <i data-lucide="scissors" class="w-5 h-5"></i>
+                <span class="text-[10px] font-medium mt-1">Tabela</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: CONCLUIR ATENDIMENTO E LANÇAR NO CAIXA                       -->
+    <!-- ===================================================================== -->
+    <div id="modal-complete" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl max-w-md w-full p-5 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-400">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Concluir & Lançar no Caixa</h3>
+                        <p class="text-xs text-zinc-400">Confirme o valor e a forma de pagamento</p>
+                    </div>
+                </div>
+                <button onclick="closeCompleteModal()" class="text-zinc-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="bg-obsidian-950 border border-obsidian-800 rounded-xl p-3.5 mb-4 space-y-1 text-xs">
+                <div class="flex justify-between">
+                    <span class="text-zinc-400">Cliente:</span>
+                    <span id="comp-client" class="text-white font-bold">---</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-zinc-400">Serviço:</span>
+                    <span id="comp-service" class="text-bronze-400 font-semibold">---</span>
+                </div>
+            </div>
+
+            <form id="form-complete" class="space-y-4">
+                <input type="hidden" id="comp-id">
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-300 mb-1">Valor Final Recebido (R$)</label>
+                    <input type="number" id="comp-price" step="0.01" min="0" required class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-4 py-3 text-lg font-bold text-emerald-400 focus:outline-none focus:border-emerald-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Forma de Pagamento</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="comp-payment" value="PIX" checked class="peer sr-only">
+                            <div class="text-center py-2.5 rounded-xl border border-obsidian-800 bg-obsidian-950 text-xs font-semibold text-zinc-300 peer-checked:border-bronze-500 peer-checked:bg-bronze-500/15 peer-checked:text-bronze-400 transition-all">PIX</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="comp-payment" value="Dinheiro" class="peer sr-only">
+                            <div class="text-center py-2.5 rounded-xl border border-obsidian-800 bg-obsidian-950 text-xs font-semibold text-zinc-300 peer-checked:border-bronze-500 peer-checked:bg-bronze-500/15 peer-checked:text-bronze-400 transition-all">Dinheiro</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="comp-payment" value="Cartão Débito" class="peer sr-only">
+                            <div class="text-center py-2.5 rounded-xl border border-obsidian-800 bg-obsidian-950 text-xs font-semibold text-zinc-300 peer-checked:border-bronze-500 peer-checked:bg-bronze-500/15 peer-checked:text-bronze-400 transition-all">Cartão Débito</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="comp-payment" value="Cartão Crédito" class="peer sr-only">
+                            <div class="text-center py-2.5 rounded-xl border border-obsidian-800 bg-obsidian-950 text-xs font-semibold text-zinc-300 peer-checked:border-bronze-500 peer-checked:bg-bronze-500/15 peer-checked:text-bronze-400 transition-all">Cartão Crédito</div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="closeCompleteModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-zinc-300 text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 text-xs font-bold shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-1.5">
+                        <i data-lucide="check" class="w-4 h-4 stroke-[2.5]"></i>
+                        Confirmar Pagamento
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: NOVA ENTRADA OU SAÍDA MANUAL NO CAIXA                        -->
+    <!-- ===================================================================== -->
+    <div id="modal-transaction" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl max-w-md w-full p-5 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="tx-modal-title" class="text-base font-bold text-white">Novo Lançamento</h3>
+                <button onclick="closeTransactionModal()" class="text-zinc-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="form-transaction" class="space-y-3.5">
+                <input type="hidden" id="tx-type" value="entrada">
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-300 mb-1">Descrição *</label>
+                    <input type="text" id="tx-desc" required placeholder="Ex: Venda de Pomada / Conta de Luz" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-bronze-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-300 mb-1">Valor (R$) *</label>
+                        <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0,00" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-bronze-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-300 mb-1">Data *</label>
+                        <input type="date" id="tx-date" required class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-bronze-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-300 mb-1">Categoria</label>
+                        <select id="tx-category" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-bronze-500">
+                            <!-- Preenchido via JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-300 mb-1">Pagamento</label>
+                        <select id="tx-payment" class="w-full bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-bronze-500">
+                            <option value="PIX">PIX</option>
+                            <option value="Dinheiro">Dinheiro</option>
+                            <option value="Cartão Débito">Cartão Débito</option>
+                            <option value="Cartão Crédito">Cartão Crédito</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="closeTransactionModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-zinc-300 text-xs font-semibold">Cancelar</button>
+                    <button type="submit" id="tx-submit-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 text-xs font-bold">Salvar Lançamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: CONFIRMAÇÃO DE EXCLUSÃO GENÉRICA                             -->
+    <!-- ===================================================================== -->
+    <div id="modal-confirm" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl fade-in">
+            <h3 id="confirm-title" class="text-base font-bold text-white mb-2">Confirmar Exclusão</h3>
+            <p id="confirm-msg" class="text-xs text-zinc-400 mb-5">Tem certeza que deseja remover este item?</p>
+            <div class="flex gap-2.5">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-zinc-300 text-xs font-semibold">Cancelar</button>
+                <button id="confirm-yes-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold">Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-box" class="fixed top-16 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA JAVASCRIPT + SUPABASE                                          -->
+    <!-- ===================================================================== -->
+    <script>
+        // Credenciais Supabase da ROSIN Barber Shop (conectam automaticamente ao abrir)
+        const DEFAULT_SUPABASE_URL = "https://eogxkyxkzhwfqxlzvoxt.supabase.co";
+        const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_WkByqgpEebZaW2Yx33J4yg_EgEys_Ny";
+
+        const LOCAL_DATA_KEY = "rosin_barber_data_v1";
+        const LOCAL_SB_CFG_KEY = "rosin_barber_sb_cfg_v1";
+
+        // Tabela Oficial da ROSIN Barber Shop (extraída dos PDFs)
+        const OFFICIAL_SERVICES = [
+            { id: "srv-cabelo", nome: "Cabelo", preco: 50.00, duracao_min: 30 },
+            { id: "srv-barba", nome: "Barba", preco: 40.00, duracao_min: 30 },
+            { id: "srv-combo-completo", nome: "Barba Cabelo e Sobrancelha", preco: 85.00, duracao_min: 60 },
+            { id: "srv-cabelo-sobrancelha", nome: "Cabelo e Sobrancelha", preco: 60.00, duracao_min: 40 },
+            { id: "srv-pente-acabamento", nome: "Cabelo 1 pente + Acabamento", preco: 45.00, duracao_min: 25 },
+            { id: "srv-maquina-0", nome: "Cabelo máquina 0", preco: 25.00, duracao_min: 20 },
+            { id: "srv-barba-maquina", nome: "Barba só na máquina", preco: 20.00, duracao_min: 20 },
+            { id: "srv-sobrancelha", nome: "Sobrancelha", preco: 10.00, duracao_min: 15 },
+            { id: "srv-depilacao-nasal", nome: "Depilação Nasal", preco: 10.00, duracao_min: 10 },
+            { id: "srv-camuflagem", nome: "Camuflagem de Brancos (A partir de)", preco: 50.00, duracao_min: 40 },
+            { id: "srv-limpeza-pele", nome: "Limpeza de Pele", preco: 100.00, duracao_min: 45 }
+        ];
+
+        let state = {
+            servicos: [],
+            barbeiros: [],
+            agendamentos: [],
+            caixa: []
+        };
+
+        let supabaseClient = null;
+        let isSupabaseConnected = false;
+        let hideValues = false;
+        let caixaPeriod = "today";
+        let caixaType = "all";
+        let pendingConfirmCallback = null;
+
+        // --- UTILITÁRIOS DE DATA E FORMATAÇÃO ---
+        function getDateOffsetStr(daysOffset = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, "0");
+            const day = String(d.getDate()).padStart(2, "0");
+            return `${y}-${m}-${day}`;
+        }
+
+        function formatBRL(val) {
+            if (hideValues) return "R$ •••••";
+            return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        }
+
+        function formatDateBR(dateStr) {
+            if (!dateStr) return "";
+            const [y, m, d] = dateStr.split("-");
+            return `${d}/${m}/${y}`;
+        }
+
+        function getWeekdayName(dateStr) {
+            if (!dateStr) return "";
+            const [y, m, d] = dateStr.split("-").map(Number);
+            const dt = new Date(y, m - 1, d);
+            const names = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+            return names[dt.getDay()];
+        }
+
+        function isFridayOrSaturday(dateStr) {
+            if (!dateStr) return false;
+            const [y, m, d] = dateStr.split("-").map(Number);
+            const dayOfWeek = new Date(y, m - 1, d).getDay(); // 5 = Sexta, 6 = Sábado
+            return dayOfWeek === 5 || dayOfWeek === 6;
+        }
+
+        function uid() {
+            return Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+        }
+
+        function toast(msg, type = "success") {
+            const box = document.getElementById("toast-box");
+            const el = document.createElement("div");
+            const borders = {
+                success: "border-emerald-500/50 text-white",
+                warn: "border-bronze-500/60 text-bronze-200",
+                error: "border-rose-500/60 text-rose-200"
+            };
+            el.className = `pointer-events-auto bg-obsidian-900 border ${borders[type] || borders.success} px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 fade-in`;
+            el.innerHTML = `<span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-rose-400' : type === 'warn' ? 'bg-bronze-400' : 'bg-emerald-400'} shrink-0"></span><span>${msg}</span>`;
+            box.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = "0";
+                setTimeout(() => el.remove(), 250);
+            }, 3000);
+        }
+
+        // --- PERSISTÊNCIA LOCAL E SUPABASE ---
+        function normalizeSupabaseUrl(rawUrl) {
+            if (!rawUrl) return "";
+            let clean = rawUrl.trim();
+            if (!/^https?:\/\//i.test(clean)) {
+                clean = "https://" + clean;
+            }
+            try {
+                const parsed = new URL(clean);
+                return parsed.origin; // Mantém apenas https://seu-projeto.supabase.co sem /rest/v1 ou barras extras
+            } catch (e) {
+                return clean.replace(/\/+$/, "");
+            }
+        }
+
+        function saveLocalState() {
+            try {
+                localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error("Erro ao salvar local:", e);
+            }
+        }
+
+        function loadLocalState() {
+            try {
+                const raw = localStorage.getItem(LOCAL_DATA_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.servicos = parsed.servicos?.length ? parsed.servicos : [...OFFICIAL_SERVICES];
+                    state.barbeiros = parsed.barbeiros?.length ? parsed.barbeiros : [{ id: "brb-rosin", nome: "Rosin" }];
+                    state.agendamentos = parsed.agendamentos || [];
+                    state.caixa = parsed.caixa || [];
+                } else {
+                    state.servicos = [...OFFICIAL_SERVICES];
+                    state.barbeiros = [{ id: "brb-rosin", nome: "Rosin" }];
+                    state.agendamentos = [];
+                    state.caixa = [];
+                    saveLocalState();
+                }
+            } catch (e) {
+                state.servicos = [...OFFICIAL_SERVICES];
+                state.barbeiros = [{ id: "brb-rosin", nome: "Rosin" }];
+            }
+        }
+
+        function updateConnectionBadge(connected, labelText = null) {
+            isSupabaseConnected = connected;
+            const badge = document.getElementById("db-status-badge");
+            const dot = document.getElementById("db-status-dot");
+            const text = document.getElementById("db-status-text");
+
+            if (connected) {
+                badge.className = "inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+                dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse";
+                text.textContent = labelText || "Nuvem Ativa";
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/25";
+                dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400";
+                text.textContent = labelText || "Modo Local";
+            }
+        }
+
+        async function initSupabaseFromConfig(silent = true) {
+            let url = normalizeSupabaseUrl(DEFAULT_SUPABASE_URL);
+            let key = DEFAULT_SUPABASE_ANON_KEY.trim();
+
+            try {
+                const savedCfg = JSON.parse(localStorage.getItem(LOCAL_SB_CFG_KEY) || "{}");
+                if (savedCfg.url && savedCfg.key) {
+                    url = normalizeSupabaseUrl(savedCfg.url);
+                    key = savedCfg.key.trim();
+                }
+            } catch (e) {}
+
+            document.getElementById("sb-url-input").value = url;
+            document.getElementById("sb-key-input").value = key;
+
+            if (!url || !key || !window.supabase) {
+                updateConnectionBadge(false);
+                return false;
+            }
+
+            try {
+                supabaseClient = window.supabase.createClient(url, key);
+                const { error } = await supabaseClient.from("rosin_servicos").select("id").limit(1);
+                if (error) throw error;
+
+                document.getElementById("sb-missing-tables-banner").classList.add("hidden");
+                updateConnectionBadge(true);
+                await syncFromSupabase(silent);
+                return true;
+            } catch (err) {
+                console.warn("Aviso Supabase:", err?.message || err);
+                supabaseClient = null;
+                const isMissingTable = err?.code === "PGRST205" || (err?.message && err.message.includes("schema cache"));
+                const banner = document.getElementById("sb-missing-tables-banner");
+
+                if (isMissingTable) {
+                    banner.classList.remove("hidden");
+                    updateConnectionBadge(false, "Falta Criar Tabelas");
+                    if (!silent) {
+                        toast("Falta rodar o SQL das tabelas no Supabase! Veja o aviso acima.", "warn");
+                    }
+                } else {
+                    banner.classList.add("hidden");
+                    updateConnectionBadge(false, "Modo Local");
+                    if (!silent) {
+                        const detail = err?.message || err?.code || "Verifique URL e Key.";
+                        toast(`Erro Supabase: ${detail}`, "error");
+                    }
+                }
+                return false;
+            }
+        }
+
+        async function syncFromSupabase(silent = false) {
+            if (!supabaseClient) return;
+            try {
+                const [resSrv, resBrb, resAg, resCx] = await Promise.all([
+                    supabaseClient.from("rosin_servicos").select("*"),
+                    supabaseClient.from("rosin_barbeiros").select("*"),
+                    supabaseClient.from("rosin_agendamentos").select("*"),
+                    supabaseClient.from("rosin_caixa").select("*")
+                ]);
+
+                if (resSrv.error) throw resSrv.error;
+
+                // Se o banco estiver vazio de serviços, popula automaticamente com a Tabela Oficial Rosin
+                if (!resSrv.data || resSrv.data.length === 0) {
+                    await supabaseClient.from("rosin_servicos").upsert(OFFICIAL_SERVICES);
+                    state.servicos = [...OFFICIAL_SERVICES];
+                } else {
+                    state.servicos = resSrv.data.map(s => ({ ...s, preco: Number(s.preco) }));
+                }
+
+                if (!resBrb.data || resBrb.data.length === 0) {
+                    const defaultBrb = [{ id: "brb-rosin", nome: "Rosin" }];
+                    await supabaseClient.from("rosin_barbeiros").upsert(defaultBrb);
+                    state.barbeiros = defaultBrb;
+                } else {
+                    state.barbeiros = resBrb.data;
+                }
+
+                state.agendamentos = (resAg.data || []).map(a => ({ ...a, valor: Number(a.valor) }));
+                state.caixa = (resCx.data || []).map(c => ({ ...c, valor: Number(c.valor) }));
+
+                saveLocalState();
+                renderAll();
+                if (!silent) toast("Sincronizado com o Supabase!", "success");
+            } catch (err) {
+                console.error("Erro ao sincronizar:", err);
+                if (!silent) toast("Erro ao ler tabelas no Supabase.", "error");
+            }
+        }
+
+        async function saveAndTestSupabase() {
+            const rawUrl = document.getElementById("sb-url-input").value.trim();
+            const url = normalizeSupabaseUrl(rawUrl);
+            const key = document.getElementById("sb-key-input").value.trim();
+            if (!url || !key) {
+                toast("Preencha a Project URL e a Anon Key.", "warn");
+                return;
+            }
+            document.getElementById("sb-url-input").value = url;
+            localStorage.setItem(LOCAL_SB_CFG_KEY, JSON.stringify({ url, key }));
+            await initSupabaseFromConfig(false);
+        }
+
+        async function pushLocalDataToSupabase() {
+            if (!supabaseClient) {
+                toast("Conecte o Supabase primeiro clicando em 'Testar e Sincronizar'.", "warn");
+                return;
+            }
+            try {
+                if (state.servicos.length) await supabaseClient.from("rosin_servicos").upsert(state.servicos);
+                if (state.barbeiros.length) await supabaseClient.from("rosin_barbeiros").upsert(state.barbeiros);
+                if (state.agendamentos.length) await supabaseClient.from("rosin_agendamentos").upsert(state.agendamentos);
+                if (state.caixa.length) await supabaseClient.from("rosin_caixa").upsert(state.caixa);
+                toast("Todos os dados locais foram enviados para a nuvem!", "success");
+            } catch (e) {
+                console.error(e);
+                toast("Erro ao enviar dados para o Supabase.", "error");
+            }
+        }
+
+        function disconnectSupabase() {
+            localStorage.removeItem(LOCAL_SB_CFG_KEY);
+            supabaseClient = null;
+            document.getElementById("sb-url-input").value = "";
+            document.getElementById("sb-key-input").value = "";
+            updateConnectionBadge(false);
+            toast("Desconectado. Usando armazenamento local.", "warn");
+        }
+
+        // Helpers de escrita híbrida (Local + Supabase)
+        async function dbUpsert(table, record) {
+            saveLocalState();
+            if (supabaseClient && isSupabaseConnected) {
+                const { error } = await supabaseClient.from(table).upsert(record);
+                if (error) console.error(`Erro Supabase (${table}):`, error.message);
+            }
+        }
+
+        async function dbDelete(table, id) {
+            saveLocalState();
+            if (supabaseClient && isSupabaseConnected) {
+                const { error } = await supabaseClient.from(table).delete().eq("id", id);
+                if (error) console.error(`Erro Delete Supabase (${table}):`, error.message);
+            }
+        }
+
+        // --- NAVEGAÇÃO & PRIVACIDADE ---
+        function switchTab(tabName) {
+            ["agenda", "caixa", "tabela", "config"].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tabName);
+            });
+
+            // Desktop tabs
+            document.querySelectorAll(".nav-tab-btn").forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                btn.className = active
+                    ? "nav-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-bronze-500 text-obsidian-950 shadow-sm"
+                    : "nav-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:text-white";
+            });
+
+            // Destaque sutil no ícone de engrenagem quando a aba de configurações está aberta
+            const settingsBtn = document.getElementById("btn-header-settings");
+            if (settingsBtn) {
+                settingsBtn.className = tabName === "config"
+                    ? "p-2.5 rounded-xl bg-bronze-500 text-obsidian-950 border border-bronze-500 transition-colors"
+                    : "p-2.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-zinc-300 hover:text-bronze-400 transition-colors";
+            }
+
+            // Mobile bottom tabs
+            document.querySelectorAll(".mobile-nav-btn").forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                btn.className = active
+                    ? "mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-bronze-400 font-semibold"
+                    : "mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400";
+            });
+
+            if (tabName === "agenda") renderAgenda();
+            if (tabName === "caixa") renderCaixa();
+            if (tabName === "tabela") renderTabela();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function togglePrivacyValues() {
+            hideValues = !hideValues;
+            const icon = document.getElementById("privacy-icon");
+            icon.setAttribute("data-lucide", hideValues ? "eye-off" : "eye");
+            lucide.createIcons();
+            renderCaixa();
+            renderAgenda();
+        }
+
+        // =====================================================================
+        // MÓDULO 1: AGENDA RÁPIDA & REGRA DE PLANO MENSAL
+        // =====================================================================
+        function populateBookingDropdowns() {
+            const srvSelect = document.getElementById("book-service");
+            const currentSrv = srvSelect.value;
+            srvSelect.innerHTML = state.servicos.map(s =>
+                `<option value="${s.id}">${s.nome} — ${Number(s.preco).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</option>`
+            ).join("");
+            if (currentSrv && state.servicos.some(s => s.id === currentSrv)) {
+                srvSelect.value = currentSrv;
+            }
+            onBookingServiceChange();
+
+            const brbSelect = document.getElementById("book-barber");
+            const currentBrb = brbSelect.value;
+            brbSelect.innerHTML = state.barbeiros.map(b =>
+                `<option value="${b.nome}">${b.nome}</option>`
+            ).join("");
+            if (currentBrb && state.barbeiros.some(b => b.nome === currentBrb)) {
+                brbSelect.value = currentBrb;
+            }
+        }
+
+        function onBookingServiceChange() {
+            const srvId = document.getElementById("book-service").value;
+            const srv = state.servicos.find(s => s.id === srvId);
+            if (srv) {
+                document.getElementById("book-price").value = Number(srv.preco).toFixed(2);
+            }
+            evaluateMonthlyPlanRule();
+        }
+
+        function evaluateMonthlyPlanRule() {
+            const isPlan = document.getElementById("book-is-plan").checked;
+            const dateStr = document.getElementById("book-date").value;
+            const alertBox = document.getElementById("plan-weekend-alert");
+            const priceInput = document.getElementById("book-price");
+            const srvId = document.getElementById("book-service").value;
+            const srv = state.servicos.find(s => s.id === srvId);
+            const normalPrice = srv ? Number(srv.preco) : 0;
+
+            if (!isPlan) {
+                alertBox.classList.add("hidden");
+                if (Number(priceInput.value) === 0 && normalPrice > 0) {
+                    priceInput.value = normalPrice.toFixed(2);
+                }
+                return;
+            }
+
+            // Cliente marcado como Plano Mensal
+            if (isFridayOrSaturday(dateStr)) {
+                alertBox.classList.remove("hidden");
+                priceInput.value = normalPrice.toFixed(2);
+            } else {
+                alertBox.classList.add("hidden");
+                priceInput.value = "0.00";
+            }
+        }
+
+        function setAgendaQuickDay(offsetDays) {
+            const targetDate = getDateOffsetStr(offsetDays);
+            document.getElementById("agenda-filter-date").value = targetDate;
+            document.getElementById("book-date").value = targetDate;
+            evaluateMonthlyPlanRule();
+            renderAgenda();
+        }
+
+        function shiftAgendaDate(delta) {
+            const current = document.getElementById("agenda-filter-date").value || getDateOffsetStr(0);
+            const [y, m, d] = current.split("-").map(Number);
+            const dt = new Date(y, m - 1, d);
+            dt.setDate(dt.getDate() + delta);
+            const newStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+            document.getElementById("agenda-filter-date").value = newStr;
+            document.getElementById("book-date").value = newStr;
+            evaluateMonthlyPlanRule();
+            renderAgenda();
+        }
+
+        function onAgendaDateChange() {
+            const val = document.getElementById("agenda-filter-date").value;
+            document.getElementById("book-date").value = val;
+            evaluateMonthlyPlanRule();
+            renderAgenda();
+        }
+
+        function pickTimeSlot(timeStr) {
+            document.getElementById("book-time").value = timeStr;
+            document.getElementById("book-date").value = document.getElementById("agenda-filter-date").value;
+            evaluateMonthlyPlanRule();
+            const clientInput = document.getElementById("book-client");
+            clientInput.focus();
+            toast(`Horário ${timeStr} selecionado!`, "warn");
+        }
+
+        function renderAgenda() {
+            const selectedDate = document.getElementById("agenda-filter-date").value || getDateOffsetStr(0);
+            document.getElementById("agenda-weekday-badge").textContent = getWeekdayName(selectedDate);
+
+            const dayBookings = state.agendamentos
+                .filter(a => a.data === selectedDate)
+                .sort((a, b) => a.horario.localeCompare(b.horario));
+
+            const pendentes = dayBookings.filter(a => a.status === "agendado").length;
+            const concluidos = dayBookings.filter(a => a.status === "concluido").length;
+            document.getElementById("stat-pending").textContent = pendentes;
+            document.getElementById("stat-done").textContent = concluidos;
+
+            // Grade visual de horários (08:00 às 20:00 a cada 30 min)
+            const busyTimes = new Set(dayBookings.map(a => a.horario));
+            const slotsEl = document.getElementById("slots-grid");
+            let slotsHTML = "";
+            for (let h = 8; h <= 20; h++) {
+                ["00", "30"].forEach(m => {
+                    if (h === 20 && m === "30") return;
+                    const slot = `${String(h).padStart(2, "0")}:${m}`;
+                    if (busyTimes.has(slot)) {
+                        slotsHTML += `<div class="py-1.5 rounded-lg bg-obsidian-950 border border-obsidian-800/70 text-center text-[11px] font-medium text-zinc-600 line-through select-none">${slot}</div>`;
+                    } else {
+                        slotsHTML += `<button type="button" onclick="pickTimeSlot('${slot}')" class="py-1.5 rounded-lg bg-obsidian-950 hover:bg-bronze-500 hover:text-obsidian-950 border border-bronze-500/30 text-center text-[11px] font-semibold text-bronze-300 transition-colors">${slot}</button>`;
+                    }
+                });
+            }
+            slotsEl.innerHTML = slotsHTML;
+
+            // Lista de cards do dia
+            const listEl = document.getElementById("agenda-list");
+            if (dayBookings.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-obsidian-900/60 border border-dashed border-obsidian-800 rounded-2xl p-8 text-center">
+                        <i data-lucide="calendar" class="w-8 h-8 text-zinc-600 mx-auto mb-2"></i>
+                        <p class="text-sm font-semibold text-zinc-300">Nenhum horário agendado para ${formatDateBR(selectedDate)}</p>
+                        <p class="text-xs text-zinc-500 mt-1">Toque em um horário livre acima ou preencha o nome do cliente ao lado.</p>
+                    </div>
+                `;
+                lucide.createIcons({ nodes: [listEl] });
+                return;
+            }
+
+            listEl.innerHTML = dayBookings.map(a => {
+                const isDone = a.status === "concluido";
+                const cleanPhone = (a.cliente_whatsapp || "").replace(/\D/g, "");
+                let waBtn = "";
+                if (cleanPhone.length >= 10) {
+                    const phoneWithDDI = cleanPhone.startsWith("55") ? cleanPhone : `55${cleanPhone}`;
+                    const msg = encodeURIComponent(`Olá *${a.cliente_nome}*! Confirmando seu horário na *ROSIN Barber Shop* dia *${formatDateBR(a.data)}* às *${a.horario}* (${a.servico_nome}). Te aguardamos!`);
+                    waBtn = `
+                        <a href="https://wa.me/${phoneWithDDI}?text=${msg}" target="_blank" rel="noopener noreferrer" title="Confirmar no WhatsApp" class="p-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/25 transition-colors">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                        </a>
+                    `;
+                }
+
+                return `
+                    <div class="bg-obsidian-900 border ${isDone ? 'border-emerald-500/30' : 'border-obsidian-800'} rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-all">
+                        <div class="flex items-start sm:items-center gap-3.5">
+                            <div class="px-3 py-2 rounded-xl bg-obsidian-950 border border-obsidian-800 text-center shrink-0">
+                                <span class="text-base font-bold ${isDone ? 'text-emerald-400' : 'text-bronze-400'}">${a.horario}</span>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="font-bold text-white text-sm sm:text-base">${a.cliente_nome}</h3>
+                                    ${isDone
+                                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Concluído</span>`
+                                        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-bronze-500/15 text-bronze-400 border border-bronze-500/30">Agendado</span>`
+                                    }
+                                    ${a.plano_mensal ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Plano Mensal</span>` : ""}
+                                </div>
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
+                                    <span class="text-zinc-200 font-medium">${a.servico_nome}</span>
+                                    <span class="font-bold text-emerald-400">${formatBRL(a.valor)}</span>
+                                    <span>• Barbeiro: <strong class="text-zinc-300">${a.barbeiro_nome}</strong></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-obsidian-800/80">
+                            ${waBtn}
+                            ${!isDone ? `
+                                <button type="button" onclick="openCompleteModal('${a.id}')" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+                                    <i data-lucide="check-circle" class="w-4 h-4 stroke-[2.5]"></i>
+                                    <span>Concluir & Caixa</span>
+                                </button>
+                            ` : ""}
+                            <button type="button" onclick="editBooking('${a.id}')" title="Editar" class="p-2 rounded-xl bg-obsidian-950 hover:bg-obsidian-800 border border-obsidian-800 text-zinc-300 transition-colors">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="askDeleteBooking('${a.id}')" title="Excluir" class="p-2 rounded-xl bg-obsidian-950 hover:bg-rose-500/20 border border-obsidian-800 text-zinc-400 hover:text-rose-400 transition-colors">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            lucide.createIcons({ nodes: [listEl] });
+        }
+
+        document.getElementById("form-booking").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const editId = document.getElementById("book-edit-id").value;
+            const rawClient = document.getElementById("book-client").value.trim();
+            const cliente_nome = rawClient || "Cliente Balcão";
+            const servico_id = document.getElementById("book-service").value;
+            const srvObj = state.servicos.find(s => s.id === servico_id);
+            const servico_nome = srvObj ? srvObj.nome : "Serviço";
+            const valor = parseFloat(document.getElementById("book-price").value) || 0;
+            const data = document.getElementById("book-date").value;
+            const horario = document.getElementById("book-time").value;
+            const barbeiro_nome = document.getElementById("book-barber").value || "Rosin";
+            const cliente_whatsapp = document.getElementById("book-phone").value.trim();
+            const plano_mensal = document.getElementById("book-is-plan").checked;
+
+            const existing = editId ? state.agendamentos.find(a => a.id === editId) : null;
+            const record = {
+                id: editId || uid(),
+                cliente_nome,
+                cliente_whatsapp,
+                servico_id,
+                servico_nome,
+                barbeiro_nome,
+                data,
+                horario,
+                valor,
+                plano_mensal,
+                status: existing ? existing.status : "agendado"
+            };
+
+            if (editId) {
+                state.agendamentos = state.agendamentos.map(a => a.id === editId ? record : a);
+            } else {
+                state.agendamentos.push(record);
+            }
+
+            await dbUpsert("rosin_agendamentos", record);
+            document.getElementById("agenda-filter-date").value = data;
+            resetBookingForm();
+            renderAgenda();
+            toast(editId ? "Agendamento atualizado!" : `Horário reservado para ${cliente_nome} às ${horario}!`);
+        });
+
+        function editBooking(id) {
+            const a = state.agendamentos.find(item => item.id === id);
+            if (!a) return;
+            document.getElementById("book-edit-id").value = a.id;
+            document.getElementById("book-client").value = a.cliente_nome;
+            if (a.servico_id && state.servicos.some(s => s.id === a.servico_id)) {
+                document.getElementById("book-service").value = a.servico_id;
+            }
+            document.getElementById("book-price").value = Number(a.valor).toFixed(2);
+            document.getElementById("book-date").value = a.data;
+            document.getElementById("book-time").value = a.horario;
+            document.getElementById("book-barber").value = a.barbeiro_nome;
+            document.getElementById("book-phone").value = a.cliente_whatsapp || "";
+            document.getElementById("book-is-plan").checked = !!a.plano_mensal;
+
+            document.getElementById("booking-form-title").textContent = "Editar Reserva";
+            document.getElementById("btn-cancel-edit").classList.remove("hidden");
+            document.getElementById("btn-submit-booking").querySelector("span").textContent = "Salvar Alterações";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function resetBookingForm() {
+            document.getElementById("book-edit-id").value = "";
+            document.getElementById("book-client").value = "";
+            document.getElementById("book-phone").value = "";
+            document.getElementById("book-is-plan").checked = false;
+            document.getElementById("plan-weekend-alert").classList.add("hidden");
+            document.getElementById("booking-form-title").textContent = "Reservar Horário";
+            document.getElementById("btn-cancel-edit").classList.add("hidden");
+            document.getElementById("btn-submit-booking").querySelector("span").textContent = "Confirmar Reserva";
+            onBookingServiceChange();
+        }
+
+        function askDeleteBooking(id) {
+            openConfirmModal("Excluir Agendamento", "Deseja remover este horário da agenda?", async () => {
+                state.agendamentos = state.agendamentos.filter(a => a.id !== id);
+                await dbDelete("rosin_agendamentos", id);
+                renderAgenda();
+                toast("Agendamento removido.", "warn");
+            });
+        }
+
+        // --- MODAL DE CONCLUSÃO -> ENTRADA NO CAIXA ---
+        function openCompleteModal(id) {
+            const a = state.agendamentos.find(item => item.id === id);
+            if (!a) return;
+            document.getElementById("comp-id").value = a.id;
+            document.getElementById("comp-client").textContent = a.cliente_nome;
+            document.getElementById("comp-service").textContent = a.servico_nome;
+            document.getElementById("comp-price").value = Number(a.valor).toFixed(2);
+
+            const modal = document.getElementById("modal-complete");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeCompleteModal() {
+            const modal = document.getElementById("modal-complete");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        document.getElementById("form-complete").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const id = document.getElementById("comp-id").value;
+            const valorFinal = parseFloat(document.getElementById("comp-price").value) || 0;
+            const formaPagamento = document.querySelector('input[name="comp-payment"]:checked').value;
+
+            const a = state.agendamentos.find(item => item.id === id);
+            if (!a) return;
+
+            a.status = "concluido";
+            a.valor = valorFinal;
+            await dbUpsert("rosin_agendamentos", a);
+
+            const newTx = {
+                id: uid(),
+                tipo: "entrada",
+                descricao: `${a.servico_nome} — ${a.cliente_nome}`,
+                categoria: a.plano_mensal ? "Plano Mensal" : "Serviço",
+                valor: valorFinal,
+                forma_pagamento: formaPagamento,
+                data: a.data,
+                agendamento_id: a.id
+            };
+            state.caixa.unshift(newTx);
+            await dbUpsert("rosin_caixa", newTx);
+
+            closeCompleteModal();
+            renderAgenda();
+            toast(`Concluído! +${Number(valorFinal).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} lançado no caixa.`);
+        });
+
+        // =====================================================================
+        // MÓDULO 2: CONTROLE DE ENTRADAS E SAÍDAS (CAIXA)
+        // =====================================================================
+        function setCaixaPeriod(period) {
+            caixaPeriod = period;
+            document.querySelectorAll(".cperiod-btn").forEach(btn => {
+                const active = btn.dataset.cperiod === period;
+                btn.className = active
+                    ? "cperiod-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-bronze-500 text-obsidian-950 transition-colors shrink-0"
+                    : "cperiod-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-950 text-zinc-300 hover:text-white border border-obsidian-800 transition-colors shrink-0";
+            });
+            renderCaixa();
+        }
+
+        function setCaixaType(type) {
+            caixaType = type;
+            document.querySelectorAll(".ctype-btn").forEach(btn => {
+                const active = btn.dataset.ctype === type;
+                const color = btn.dataset.ctype === "entrada" ? "text-emerald-400" : btn.dataset.ctype === "saida" ? "text-rose-400" : "text-white";
+                btn.className = active
+                    ? "ctype-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-obsidian-800 text-white transition-colors"
+                    : `ctype-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-obsidian-950 ${color} border border-obsidian-800 transition-colors`;
+            });
+            renderCaixa();
+        }
+
+        function filterCaixaByPeriod(list) {
+            const today = getDateOffsetStr(0);
+            if (caixaPeriod === "all") return list;
+            if (caixaPeriod === "today") return list.filter(t => t.data === today);
+
+            if (caixaPeriod === "week") {
+                const sevenDaysAgo = getDateOffsetStr(-7);
+                return list.filter(t => t.data >= sevenDaysAgo && t.data <= today);
+            }
+            if (caixaPeriod === "month") {
+                const monthPrefix = today.substring(0, 7);
+                return list.filter(t => t.data.startsWith(monthPrefix));
+            }
+            return list;
+        }
+
+        function renderCaixa() {
+            const periodTxs = filterCaixaByPeriod(state.caixa);
+            const entradas = periodTxs.filter(t => t.tipo === "entrada");
+            const saidas = periodTxs.filter(t => t.tipo === "saida");
+
+            const totalIn = entradas.reduce((s, t) => s + Number(t.valor), 0);
+            const totalOut = saidas.reduce((s, t) => s + Number(t.valor), 0);
+            const saldo = totalIn - totalOut;
+
+            // Atendimentos concluídos no mesmo período
+            const periodBookings = filterCaixaByPeriod(state.agendamentos).filter(a => a.status === "concluido");
+            const ticketMedio = entradas.length > 0 ? totalIn / entradas.length : 0;
+
+            document.getElementById("kpi-entradas").textContent = formatBRL(totalIn);
+            document.getElementById("kpi-entradas-sub").textContent = `${entradas.length} lançamento(s)`;
+
+            document.getElementById("kpi-saidas").textContent = formatBRL(totalOut);
+            document.getElementById("kpi-saidas-sub").textContent = `${saidas.length} despesa(s)`;
+
+            const saldoEl = document.getElementById("kpi-saldo");
+            saldoEl.textContent = formatBRL(saldo);
+            saldoEl.className = `text-lg sm:text-2xl font-bold value-sensitive ${saldo >= 0 ? "text-white" : "text-rose-400"}`;
+
+            const labels = { today: "Caixa de hoje", week: "Últimos 7 dias", month: "Neste mês", all: "Todo o histórico" };
+            document.getElementById("kpi-periodo-desc").textContent = labels[caixaPeriod];
+
+            document.getElementById("kpi-atendimentos").textContent = periodBookings.length;
+            document.getElementById("kpi-ticket-sub").textContent = `Ticket médio: ${formatBRL(ticketMedio)}`;
+
+            // Lista filtrada por tipo
+            const filteredList = periodTxs
+                .filter(t => caixaType === "all" ? true : t.tipo === caixaType)
+                .sort((a, b) => b.data.localeCompare(a.data));
+
+            const listEl = document.getElementById("caixa-list");
+            if (filteredList.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-obsidian-900/60 border border-dashed border-obsidian-800 rounded-2xl p-8 text-center">
+                        <p class="text-sm font-medium text-zinc-400">Nenhuma movimentação neste filtro.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filteredList.map(t => {
+                const isIn = t.tipo === "entrada";
+                return `
+                    <div class="bg-obsidian-900 border border-obsidian-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isIn ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"}">
+                                <i data-lucide="${isIn ? "arrow-down-left" : "arrow-up-right"}" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-white truncate">${t.descricao}</p>
+                                <div class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400 mt-0.5">
+                                    <span>${formatDateBR(t.data)}</span>
+                                    <span class="px-2 py-0.5 rounded bg-obsidian-950 border border-obsidian-800">${t.categoria}</span>
+                                    <span>${t.forma_pagamento}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="text-sm sm:text-base font-bold ${isIn ? "text-emerald-400" : "text-rose-400"}">
+                                ${isIn ? "+" : "-"} ${formatBRL(t.valor)}
+                            </span>
+                            <button type="button" onclick="askDeleteTransaction('${t.id}')" title="Excluir" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-obsidian-800 transition-colors">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            lucide.createIcons({ nodes: [listEl] });
+        }
+
+        function openTransactionModal(tipo) {
+            document.getElementById("tx-type").value = tipo;
+            document.getElementById("tx-desc").value = "";
+            document.getElementById("tx-amount").value = "";
+            document.getElementById("tx-date").value = getDateOffsetStr(0);
+
+            const titleEl = document.getElementById("tx-modal-title");
+            const catEl = document.getElementById("tx-category");
+            const btnEl = document.getElementById("tx-submit-btn");
+
+            if (tipo === "entrada") {
+                titleEl.textContent = "+ Registrar Nova Entrada";
+                catEl.innerHTML = `
+                    <option value="Venda de Produto">Venda de Produto (Pomada/Óleo)</option>
+                    <option value="Plano Mensal">Recebimento Plano Mensal</option>
+                    <option value="Bebidas / Consumo">Bebidas / Consumo</option>
+                    <option value="Serviço Avulso">Serviço Avulso</option>
+                `;
+                btnEl.className = "flex-1 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 text-xs font-bold";
+            } else {
+                titleEl.textContent = "- Registrar Nova Saída";
+                catEl.innerHTML = `
+                    <option value="Produtos / Insumos">Produtos / Lâminas / Insumos</option>
+                    <option value="Aluguel / Condomínio">Aluguel / Condomínio</option>
+                    <option value="Energia / Água / Internet">Energia / Água / Internet</option>
+                    <option value="Café / Copa">Café / Copa</option>
+                    <option value="Comissão / Equipe">Comissão / Equipe</option>
+                    <option value="Outros">Outras Despesas</option>
+                `;
+                btnEl.className = "flex-1 py-2.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold";
+            }
+
+            const modal = document.getElementById("modal-transaction");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeTransactionModal() {
+            const modal = document.getElementById("modal-transaction");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        document.getElementById("form-transaction").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const tipo = document.getElementById("tx-type").value;
+            const descricao = document.getElementById("tx-desc").value.trim();
+            const valor = parseFloat(document.getElementById("tx-amount").value) || 0;
+            const data = document.getElementById("tx-date").value;
+            const categoria = document.getElementById("tx-category").value;
+            const forma_pagamento = document.getElementById("tx-payment").value;
+
+            const record = {
+                id: uid(),
+                tipo,
+                descricao,
+                categoria,
+                valor,
+                forma_pagamento,
+                data,
+                agendamento_id: null
+            };
+
+            state.caixa.unshift(record);
+            await dbUpsert("rosin_caixa", record);
+
+            closeTransactionModal();
+            renderCaixa();
+            toast(`${tipo === "entrada" ? "Entrada" : "Saída"} registrada com sucesso!`);
+        });
+
+        function askDeleteTransaction(id) {
+            openConfirmModal("Excluir Lançamento", "Tem certeza que deseja apagar esta movimentação do caixa?", async () => {
+                state.caixa = state.caixa.filter(t => t.id !== id);
+                await dbDelete("rosin_caixa", id);
+                renderCaixa();
+                toast("Lançamento excluído.", "warn");
+            });
+        }
+
+        // =====================================================================
+        // MÓDULO 3: TABELA OFICIAL DE SERVIÇOS & BARBEIROS
+        // =====================================================================
+        function renderTabela() {
+            const srvList = document.getElementById("services-table-list");
+            srvList.innerHTML = state.servicos.map(s => `
+                <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex-1 min-w-0">
+                        <input type="text" value="${s.nome.replace(/"/g, '&quot;')}" onchange="updateServiceField('${s.id}', 'nome', this.value)" aria-label="Nome do serviço" class="w-full bg-obsidian-950/70 hover:bg-obsidian-950 focus:bg-obsidian-950 border border-obsidian-800/80 focus:border-bronze-500 rounded-xl px-3 py-1.5 text-sm font-semibold text-white focus:outline-none transition-colors">
+                    </div>
+                    <div class="flex items-center justify-end gap-2 shrink-0">
+                        <div class="relative" title="Duração em minutos">
+                            <input type="number" step="5" min="5" value="${Number(s.duracao_min || 30)}" onchange="updateServiceField('${s.id}', 'duracao_min', this.value)" aria-label="Tempo em minutos" class="w-20 bg-obsidian-950 border border-obsidian-800 rounded-xl pl-2.5 pr-8 py-1.5 text-xs font-semibold text-zinc-200 text-right focus:outline-none focus:border-bronze-500">
+                            <span class="text-[11px] text-zinc-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">min</span>
+                        </div>
+                        <div class="relative" title="Valor em reais">
+                            <span class="text-xs text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">R$</span>
+                            <input type="number" step="0.01" min="0" value="${Number(s.preco).toFixed(2)}" onchange="updateServiceField('${s.id}', 'preco', this.value)" aria-label="Valor em reais" class="w-24 bg-obsidian-950 border border-obsidian-800 rounded-xl pl-7 pr-2.5 py-1.5 text-sm font-bold text-bronze-400 text-right focus:outline-none focus:border-bronze-500">
+                        </div>
+                        <button type="button" onclick="deleteService('${s.id}')" title="Remover" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-obsidian-800 transition-colors">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join("");
+
+            const brbList = document.getElementById("barbers-table-list");
+            brbList.innerHTML = state.barbeiros.map(b => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-obsidian-950 border border-obsidian-800">
+                    <div class="flex items-center gap-2 flex-1 min-w-0">
+                        <i data-lucide="user-check" class="w-4 h-4 text-bronze-400 shrink-0"></i>
+                        <input type="text" value="${b.nome.replace(/"/g, '&quot;')}" onchange="updateBarberName('${b.id}', this.value)" aria-label="Nome do profissional" class="w-full bg-transparent border border-transparent hover:border-obsidian-800 focus:border-bronze-500 focus:bg-obsidian-900 rounded-lg px-2 py-1 text-sm font-medium text-white focus:outline-none transition-colors">
+                    </div>
+                    <button type="button" onclick="deleteBarber('${b.id}')" title="Remover profissional" class="text-zinc-500 hover:text-rose-400 p-1 shrink-0">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join("");
+
+            lucide.createIcons({ nodes: [srvList, brbList] });
+        }
+
+        document.getElementById("form-add-service").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const nome = document.getElementById("srv-new-name").value.trim();
+            const preco = parseFloat(document.getElementById("srv-new-price").value) || 0;
+            const duracao_min = parseInt(document.getElementById("srv-new-duration").value) || 30;
+
+            const record = { id: uid(), nome, preco, duracao_min };
+            state.servicos.push(record);
+            await dbUpsert("rosin_servicos", record);
+
+            document.getElementById("srv-new-name").value = "";
+            document.getElementById("srv-new-price").value = "";
+            renderTabela();
+            populateBookingDropdowns();
+            toast(`Serviço "${nome}" adicionado!`);
+        });
+
+        async function updateServiceField(id, field, rawVal) {
+            const srv = state.servicos.find(s => s.id === id);
+            if (!srv) return;
+
+            if (field === "nome") {
+                const cleanName = rawVal.trim();
+                if (!cleanName) {
+                    toast("O nome do serviço não pode ficar vazio.", "warn");
+                    renderTabela();
+                    return;
+                }
+                srv.nome = cleanName;
+            } else if (field === "duracao_min") {
+                srv.duracao_min = Math.max(5, parseInt(rawVal) || 30);
+            } else if (field === "preco") {
+                srv.preco = Math.max(0, parseFloat(rawVal) || 0);
+            }
+
+            await dbUpsert("rosin_servicos", srv);
+            renderTabela();
+            populateBookingDropdowns();
+            toast(`"${srv.nome}" atualizado!`);
+        }
+
+        async function deleteService(id) {
+            if (state.servicos.length <= 1) {
+                toast("Mantenha pelo menos 1 serviço na tabela.", "warn");
+                return;
+            }
+            state.servicos = state.servicos.filter(s => s.id !== id);
+            await dbDelete("rosin_servicos", id);
+            renderTabela();
+            populateBookingDropdowns();
+            toast("Serviço removido.", "warn");
+        }
+
+        document.getElementById("form-add-barber").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const nome = document.getElementById("brb-new-name").value.trim();
+            const record = { id: uid(), nome };
+            state.barbeiros.push(record);
+            await dbUpsert("rosin_barbeiros", record);
+
+            document.getElementById("brb-new-name").value = "";
+            renderTabela();
+            populateBookingDropdowns();
+            toast(`Barbeiro "${nome}" adicionado!`);
+        });
+
+        async function updateBarberName(id, rawVal) {
+            const brb = state.barbeiros.find(b => b.id === id);
+            if (!brb) return;
+            const cleanName = rawVal.trim();
+            if (!cleanName) {
+                toast("O nome do profissional não pode ficar vazio.", "warn");
+                renderTabela();
+                return;
+            }
+            brb.nome = cleanName;
+            await dbUpsert("rosin_barbeiros", brb);
+            renderTabela();
+            populateBookingDropdowns();
+            toast(`Profissional atualizado para "${brb.nome}"!`);
+        }
+
+        async function deleteBarber(id) {
+            if (state.barbeiros.length <= 1) {
+                toast("Mantenha pelo menos 1 barbeiro cadastrado.", "warn");
+                return;
+            }
+            state.barbeiros = state.barbeiros.filter(b => b.id !== id);
+            await dbDelete("rosin_barbeiros", id);
+            renderTabela();
+            populateBookingDropdowns();
+            toast("Profissional removido.", "warn");
+        }
+
+        // =====================================================================
+        // MÓDULO 4: BACKUP JSON, SQL COPY & MODAL DE CONFIRMAÇÃO
+        // =====================================================================
+        function copySupabaseSQL() {
+            const textarea = document.getElementById("supabase-sql-code");
+            textarea.select();
+            document.execCommand("copy");
+            toast("SQL copiado! Cole no SQL Editor do Supabase.", "success");
+        }
+
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `backup_rosin_barber_${getDateOffsetStr(0)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            toast("Arquivo de backup baixado!", "success");
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported.servicos && imported.agendamentos && imported.caixa) {
+                        state = imported;
+                        saveLocalState();
+                        renderAll();
+                        toast("Backup restaurado com sucesso!", "success");
+                    } else {
+                        toast("Arquivo JSON inválido.", "error");
+                    }
+                } catch (err) {
+                    toast("Erro ao ler arquivo de backup.", "error");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function openConfirmModal(title, msg, onYes) {
+            document.getElementById("confirm-title").textContent = title;
+            document.getElementById("confirm-msg").textContent = msg;
+            pendingConfirmCallback = onYes;
+            const modal = document.getElementById("modal-confirm");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById("modal-confirm");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById("confirm-yes-btn").addEventListener("click", async () => {
+            if (pendingConfirmCallback) await pendingConfirmCallback();
+            closeConfirmModal();
+        });
+
+        // --- INICIALIZAÇÃO GERAL ---
+        function renderAll() {
+            populateBookingDropdowns();
+            renderAgenda();
+            renderCaixa();
+            renderTabela();
+        }
+
+        window.addEventListener("DOMContentLoaded", async () => {
+            const today = getDateOffsetStr(0);
+            document.getElementById("agenda-filter-date").value = today;
+            document.getElementById("book-date").value = today;
+            document.getElementById("tx-date").value = today;
+
+            const nextHour = `${String(Math.min(new Date().getHours() + 1, 19)).padStart(2, "0")}:00`;
+            document.getElementById("book-time").value = nextHour;
+
+            const dateOptions = { weekday: "short", day: "2-digit", month: "short" };
+            document.getElementById("header-date-label").textContent = new Date().toLocaleDateString("pt-BR", dateOptions);
+
+            loadLocalState();
+            renderAll();
+            lucide.createIcons();
+
+            // Tenta conectar ao Supabase automaticamente se já estiver configurado
+            await initSupabaseFromConfig(true);
+        });
+    </script>
+</body>
+</html>
