@@ -2565,12 +2565,3 @@ notify pgrst, 'reload schema';</textarea>
     </script>
 </body>
 </html>
-```
-
-Corrigi os erros de referência no `rosin_barber_shop.html`! Na atualização anterior, o trecho final da aba **Agenda** (os botões **Hoje / Amanhã**, a grade de horários rápidos e a lista de agendamentos) e o início das funções JavaScript haviam sido truncados, causando os `ReferenceError` (`switchTab`, `populateBookingDropdowns`, `onBookingServiceChange`, etc.).
-
-Agora o arquivo está completo e funcionando com todas as novidades:
-- **Agenda Rápida** (com grade de horários, reserva sem nome obrigatório e regra de planos mensais)
-- **Múltiplas condições de pagamento** e **pagamento parcial** no recebimento de clientes e pagamentos a fornecedores
-- **Relatórios de Clientes em Aberto** e **Contas a Pagar** na aba **Caixa**
-- **Tabela editável** (nome, tempo em minutos e valor) e **Login por Usuário e Senha**.
